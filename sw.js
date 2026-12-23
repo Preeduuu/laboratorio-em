@@ -3,7 +3,7 @@
 // guardada e, ao mesmo tempo, busca a versão nova no GitHub Pages (que vale na próxima abertura).
 // Dados (Firebase) e fontes NÃO passam por aqui: o Firebase tem o próprio cache.
 // Ao publicar uma versão nova, aumente o número abaixo para os celulares baixarem tudo de novo.
-const VERSAO = 'laboratorio-em-v2';
+const VERSAO = 'laboratorio-em-v3';
 const ARQUIVOS = [
   './',
   './index.html',

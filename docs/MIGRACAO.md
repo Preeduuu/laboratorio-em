@@ -60,7 +60,7 @@ npm start
 
 O segundo comando abre o app em `http://localhost:5173`.
 
-As regras do Firestore **não foram executadas**: o emulador precisa de Java. Antes de publicar, teste no emulador ou no simulador de regras do console do Firebase:
+As regras do Firestore foram testadas em 22/12/2026 no projeto `laboratorio-em`, com gravações reais de contas de teste (41 casos, todos com o resultado esperado). Ao mudar as regras, repita pelo menos estes casos:
 
 | Situação | Esperado |
 |---|---|

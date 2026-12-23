@@ -12,8 +12,9 @@ const CDN = `https://www.gstatic.com/firebasejs/${VERSAO_SDK}`;
 // guardado na memória por alguns minutos para não baixar tudo de novo a cada troca de tela.
 const DIAS_PADRAO = 120;
 const VALIDADE_CACHE = 5 * 60 * 1000;
+const ESPERAS_REDE = [400, 1200, 2500]; // ms entre as novas tentativas quando a conexão cai
 
-export async function createFirebaseStore(config, { useEmulators = false, sdk = null, entrarAntes = null } = {}) {
+export async function createFirebaseStore(config, { useEmulators = false, sdk = null, entrarAntes = null, esperas = ESPERAS_REDE } = {}) {
   const [{ initializeApp }, fs, au] = sdk
     ? [sdk.app, sdk.firestore, sdk.auth]
     : await Promise.all([import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-firestore.js`), import(`${CDN}/firebase-auth.js`)]);
@@ -38,11 +39,31 @@ export async function createFirebaseStore(config, { useEmulators = false, sdk = 
   async function checarAdmin() {
     const u = auth.currentUser;
     if (!u || u.isAnonymous) return false;
-    try { return (await fs.getDoc(fs.doc(db, 'admins', u.uid))).exists(); } catch { return false; }
+    const ref = fs.doc(db, 'admins', u.uid);
+    try { return (await completo(() => fs.getDoc(ref), () => fs.getDocFromServer(ref), (s) => !s.exists())).exists(); } catch { return false; }
+  }
+
+  /**
+   * Quando a conexão cai, o Firestore responde com o que tem guardado, mesmo que seja nada: a lista
+   * viria vazia, como se o laboratório não tivesse materiais. Vazio sem confirmação do servidor não vale:
+   * tenta de novo e, se continuar sem rede, dá erro.
+   */
+  async function completo(ler, lerDoServidor, vazio) {
+    let erro;
+    try {
+      const s = await ler();
+      if (!s.metadata?.fromCache || !vazio(s)) return s;
+    } catch (e) { if (!semRede(e)) throw e; erro = e; }
+    for (const ms of esperas) {
+      await new Promise((ok) => setTimeout(ok, ms));
+      try { return await lerDoServidor(); } catch (e) { if (!semRede(e)) throw e; erro = e; }
+    }
+    throw Object.assign(new Error('Sem conexão com a internet. Confira o Wi-Fi e tente de novo.'), { code: 'unavailable', cause: erro });
   }
 
   const col = (nome) => fs.collection(db, nome);
-  const lerTodos = async (q) => (await fs.getDocs(q)).docs.map((d) => normalizar({ id: d.id, ...d.data() }));
+  const lerTodos = async (q) => (await completo(() => fs.getDocs(q), () => fs.getDocsFromServer(q), (s) => s.empty))
+    .docs.map((d) => normalizar({ id: d.id, ...d.data() }));
   const semId = ({ id, ...resto }) => resto;
   const ordenarMov = (l) => l.sort((a, b) => b.data.localeCompare(a.data) || (b.criadoEm || 0) - (a.criadoEm || 0));
   let cacheMov = null; // { desde, lista, em }
@@ -265,6 +286,7 @@ function normalizar(obj) {
   return obj;
 }
 const semPermissao = (e) => e?.code === 'permission-denied';
+const semRede = (e) => e?.code === 'unavailable';
 /** O registro sem os campos que ligam à turma, no formato que as regras antigas aceitam. */
 function semContexto({ professorId, turmaId, experimentoId, aulaId, ...resto }) { return resto; }
 function limparUndefined(obj) {

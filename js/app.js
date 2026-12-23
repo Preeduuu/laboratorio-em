@@ -59,7 +59,9 @@ async function navegar() {
     limparAnterior = await mod.render(main, store, param, { entrar, sair });
   } catch (e) {
     console.error(e);
-    main.innerHTML = `<div class="erros">Erro ao abrir a tela: ${esc(e.message)}</div>`;
+    main.innerHTML = `<div class="erros">${e.code === 'unavailable' ? esc(e.message) : `Erro ao abrir a tela: ${esc(e.message)}`}</div>
+      <button type="button" class="btn" id="de-novo">Tentar de novo</button>`;
+    $('#de-novo', main).onclick = navegar;
   }
   window.scrollTo(0, 0);
 }

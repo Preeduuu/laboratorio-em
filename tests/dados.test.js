@@ -79,6 +79,18 @@ test('Firebase com regras ANTIGAS: o registro do QR entra mesmo assim, uma vez s
   await assert.rejects(s.registrarMovimento({ ...MOV, qtd: 9 }), /insuficiente/);
 });
 
+test('Firebase: conexão que cai não vira lista vazia', async () => {
+  const f = sdkFalso(); f.docs.set('items/cabo', { nome: 'Cabo', qtd: 5 });
+  const servidor = f.sdk.firestore.getDocs;
+  let quedas = 1;
+  f.sdk.firestore.getDocs = async () => ({ docs: [], empty: true, metadata: { fromCache: true } });
+  f.sdk.firestore.getDocsFromServer = async (q) => { if (quedas-- > 0) throw Object.assign(new Error('offline'), { code: 'unavailable' }); return servidor(q); };
+  const s = await createFirebaseStore({}, { sdk: f.sdk, esperas: [0, 0] });
+  assert.deepEqual((await s.listarItens()).map((i) => i.nome), ['Cabo']); // voltou na 2ª tentativa
+  quedas = 9;
+  await assert.rejects(s.listarItens(), /Sem conexão/); // não voltou: avisa, em vez de mostrar vazio
+});
+
 test('Firebase: migração grava turmas e liga aulas sem apagar os outros campos', async () => {
   const f = sdkFalso(); f.docs.set('aulas/a1', { turma: 'T', status: 'separada' });
   const s = await createFirebaseStore({}, { sdk: f.sdk });
