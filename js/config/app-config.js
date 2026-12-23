@@ -7,8 +7,15 @@ export const LAB = {
 };
 
 /**
- * Endereço de teste: o site aberto com ?teste usa dados de exemplo guardados só neste navegador e deixa
- * entrar como professor sem login. Nunca lê nem grava no Firebase.
+ * SITE EM TESTE: true = professor entra sem login e os dados são de exemplo, guardados só neste navegador.
+ * O Firebase não é lido nem alterado. Para começar a usar de verdade, troque por false.
+ * Em qualquer um dos casos, ?real no endereço abre o banco real e ?teste abre os exemplos.
  */
-export const enderecoDeTeste = (busca) => new URLSearchParams(busca).has('teste');
-export const emTeste = enderecoDeTeste(globalThis.location?.search || '');
+const SITE_EM_TESTE = true;
+
+export function modoDeTeste(busca, padrao = SITE_EM_TESTE) {
+  const p = new URLSearchParams(busca);
+  if (p.has('real')) return false;
+  return p.has('teste') || padrao;
+}
+export const emTeste = modoDeTeste(globalThis.location?.search || '');

@@ -1,4 +1,4 @@
-// Escolhe o adaptador: Firebase se houver configuração; sem ela, ou no endereço de teste (?teste), dados locais.
+// Escolhe o adaptador: Firebase se houver configuração; sem ela, ou com o site em teste (config/app-config.js), dados locais.
 import { firebaseConfig, useEmulators } from '../config/firebase-config.js';
 import { emTeste } from '../config/app-config.js';
 

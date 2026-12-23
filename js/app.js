@@ -8,6 +8,7 @@ import { icone } from './ui/icones.js';
 import { enviarFila, filaPendente } from './data/fila.js';
 
 const PAGINAS = {
+  inicio: () => import('./pages/inicio.js'),
   turmas: () => import('./pages/turmas.js'),
   turma: () => import('./pages/turma.js'),
   reposicao: () => import('./pages/reposicao.js'),
@@ -23,7 +24,7 @@ const PAGINAS = {
   inbox: () => import('./pages/inbox.js'),
   roteiro: () => import('./pages/roteiro.js'),
 };
-const ROTAS_ALUNO = new Set(['registrar', 'roteiro']);
+const ROTAS_ALUNO = new Set(['inicio', 'registrar', 'roteiro']);
 // Telas que aparecem como parte de outra seção do menu.
 const SECAO_DO_MENU = { turma: 'turmas', experimentos: 'turmas', aulas: 'turmas', roteiro: 'turmas', relatorio: 'reposicao', historico: 'reposicao', contagem: 'itens' };
 const APELIDOS = { painel: 'turmas' }; // endereço da versão anterior
@@ -42,9 +43,11 @@ async function navegar() {
   const professor = store.podeEditar();
   document.body.classList.toggle('modo-aluno', !professor);
   let { nome, param } = lerRota();
-  if (!nome) nome = professor ? 'turmas' : 'registrar';
+  if (!nome || nome === 'inicio') nome = professor ? 'turmas' : 'inicio';
   // aluno só registra: qualquer outra tela leva ao registro
   if (!professor && !ROTAS_ALUNO.has(nome)) { nome = 'registrar'; param = null; }
+
+  document.body.classList.toggle('tela-inicio', nome === 'inicio');
 
   const secao = SECAO_DO_MENU[nome] || nome;
   $$('[data-rota]').forEach((a) => (a.dataset.rota === secao || a.dataset.rota === nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -78,7 +81,7 @@ async function entrar() {
 async function sair() {
   await store.sair();
   atualizarTopo();
-  irPara('registrar');
+  irPara('inicio');
 }
 
 // Muda de tela; se já está no endereço certo, o navegador não avisa a troca, então redesenha à mão.
@@ -95,10 +98,10 @@ function atualizarTopo() {
   const el = $('#aviso');
   if (!demo) { el.innerHTML = ''; return; }
   el.innerHTML = u.admin
-    ? `<div><span>Demonstração: nada aqui é real.</span>
+    ? `<div><span>Modo de teste: nada aqui é real.</span>
         <span class="barra"><button type="button" class="link" id="vazio">Começar vazio</button>
         <button type="button" class="link" id="restaurar">Voltar aos exemplos</button></span></div>`
-    : `<div><span>Demonstração: é isto que o aluno vê ao ler o QR Code.</span></div>`;
+    : `<div><span>Modo de teste: nada aqui é real.</span></div>`;
   $('#vazio')?.addEventListener('click', async () => {
     if (await confirmar('Apagar os dados de exemplo e começar com o laboratório vazio? Serve para testar a montagem do inventário.', { ok: 'Começar vazio', perigo: true })) {
       await store.comecarVazio(); toast('Laboratório vazio. Comece pelo inventário.'); irPara('turmas');

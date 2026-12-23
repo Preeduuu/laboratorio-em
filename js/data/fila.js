@@ -4,7 +4,7 @@
 
 import { emTeste } from '../config/app-config.js';
 
-// Fila separada no endereço de teste: um registro real à espera de internet não pode ir parar nos dados de exemplo.
+// Fila separada no modo de teste: um registro real à espera de internet não pode ir parar nos dados de exemplo.
 const CHAVE = emTeste ? 'labestoque:fila-teste' : 'labestoque:fila';
 const CHAVE_ERROS = `${CHAVE}-erros`;
 

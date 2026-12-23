@@ -33,11 +33,17 @@ Abra `http://localhost:5173`. Para rodar os testes:
 npm test
 ```
 
-## Testar sem login
+## Modo de teste
 
-Abra o site com `?teste` no fim: https://preeduuu.github.io/laboratorio-em/?teste
+O site está em **modo de teste**: na entrada, **Professor** abre direto, sem login. Os dados são de exemplo e ficam só no navegador de quem abriu; o banco real não é lido nem alterado.
 
-Ali o botão **Sou professor** entra direto. Os dados são de exemplo e ficam só no navegador de quem abriu; o banco real não é lido nem alterado.
+| Endereço | O que abre |
+|---|---|
+| https://preeduuu.github.io/laboratorio-em/ | teste, enquanto `SITE_EM_TESTE` for `true` em [`js/config/app-config.js`](js/config/app-config.js) |
+| `...?real` | sempre o banco real, com login do professor |
+| `...?teste` | sempre os dados de exemplo |
+
+Para começar a usar de verdade, troque `SITE_EM_TESTE` por `false` e aumente `VERSAO` em `sw.js`.
 
 ## Ligar ao Firebase
 

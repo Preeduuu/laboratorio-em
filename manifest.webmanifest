@@ -3,7 +3,7 @@
   "short_name": "Laboratório",
   "description": "Registro de material e controle de estoque do laboratório de Eletricidade e Magnetismo.",
   "lang": "pt-BR",
-  "start_url": "./#registrar",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1e262e",

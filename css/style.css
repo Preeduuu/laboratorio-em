@@ -247,6 +247,9 @@ dialog::backdrop { background: rgb(15 18 22 / .55); }
 .trilha { flex: 1; display: flex; gap: 6px; }
 .trilha i { flex: 1; height: 8px; border-radius: 4px; background: var(--linha); }
 .trilha i.feito { background: var(--amarelo); }
+.inicio { max-width: 620px; margin: 4vh auto 0; }
+.inicio h1 { margin-bottom: 20px; }
+.tela-inicio .menu-aluno, .tela-inicio #sou-professor { display: none; }
 .acoes-grandes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .acao-grande { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: end; gap: 2px; min-height: 176px; padding: 18px; border-radius: 22px; text-align: left; font-weight: 500; font-size: 15px; }
 .acao-grande .ico { width: 46px; height: 46px; margin-bottom: 22px; }

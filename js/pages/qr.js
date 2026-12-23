@@ -23,7 +23,7 @@ export async function render(main, store) {
       <div><h1>Etiquetas QR</h1><p>Cole o grande na porta e os pequenos nas gavetas.</p></div>
       <button type="button" class="prim nao-imprime" id="imprimir">Imprimir</button>
     </div>
-    ${emTeste ? '<div class="erros nao-imprime">Você está no endereço de teste. Não imprima estes códigos: eles abrem os dados de exemplo, não o estoque real.</div>' : ''}
+    ${emTeste ? '<div class="erros nao-imprime">O site está em teste, com materiais de exemplo. Imprima as etiquetas só quando ele estiver ligado ao estoque real.</div>' : ''}
     <section>
       <div class="qr-geral">
         <div class="etiqueta">${svgQR(urlGeral)}<b>Aponte a câmera</b><small>Pegou, devolveu, faltou ou quebrou? Registre aqui.</small></div>
