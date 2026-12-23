@@ -1,0 +1,7 @@
+node_modules/
+.firebase/
+*-debug.log
+# chave de servidor nunca vai para o GitHub
+*serviceAccount*.json
+*firebase-adminsdk*.json
+.env*

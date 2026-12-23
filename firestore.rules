@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// Aluno entra anônimo: lê o necessário para registrar e só cria registro, pedido e foto.
+// Professor = login Google com documento em /admins/{uid} (criado à mão no console do Firebase).
+// Aceita registros com e sem os campos de turma: celulares com a versão antiga continuam funcionando.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function professor() {
+      return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function sinal(tipo) {
+      return tipo in ['devolucao', 'entrada'] ? 1 : (tipo in ['retirada', 'avaria'] ? -1 : 0);
+    }
+
+    // ---------- o que o aluno pode mandar ----------
+    function envioDoAluno(d, extras) {
+      return d.keys().hasAll(['tipo', 'qtd', 'professor', 'data', 'uid', 'criadoEm'])
+        && d.keys().hasOnly(['tipo', 'qtd', 'professor', 'data', 'uid', 'criadoEm', 'obs', 'temFoto',
+                             'professorId', 'turmaId', 'experimentoId', 'aulaId'].concat(extras))
+        && d.uid == request.auth.uid
+        && d.criadoEm == request.time
+        && d.tipo in ['retirada', 'devolucao', 'falta', 'avaria']
+        && d.qtd is int && d.qtd >= 1 && d.qtd <= 1000
+        && d.professor is string && d.professor.size() >= 1 && d.professor.size() <= 80
+        && d.data is string && d.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && textoCurto(d, 'obs', 300)
+        && textoCurto(d, 'professorId', 80) && textoCurto(d, 'turmaId', 80)
+        && textoCurto(d, 'experimentoId', 80) && textoCurto(d, 'aulaId', 80)
+        && d.get('temFoto', false) is bool;
+    }
+    function textoCurto(d, campo, max) {
+      return d.get(campo, '') is string && d.get(campo, '').size() <= max;
+    }
+
+    match /admins/{uid} {
+      allow get: if logado() && request.auth.uid == uid;
+    }
+
+    // Vale para todos, professor também: nenhum item fica com quantidade negativa, quebrada ou sem nome.
+    function itemValido(d) {
+      return d.nome is string && d.nome.size() >= 1 && d.nome.size() <= 120
+        && d.qtd is int && d.qtd >= 0 && d.get('minimo', 0) is int && d.get('minimo', 0) >= 0;
+    }
+
+    match /items/{id} {
+      allow read: if logado();
+      allow create: if professor() && itemValido(request.resource.data);
+      allow delete: if professor();
+      allow update: if (professor() && itemValido(request.resource.data)) || (logado()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qtd', 'atualizadoEm', 'ultimoMov'])
+        && request.resource.data.qtd >= 0
+        && quantidadeBate(id));
+
+      // A quantidade só muda junto com um registro do próprio aluno, na mesma transação, e pelo valor exato dele.
+      function quantidadeBate(itemId) {
+        let mov = /databases/$(database)/documents/movimentos/$(request.resource.data.ultimoMov);
+        let depois = getAfter(mov).data;
+        let delta = sinal(depois.tipo) * depois.qtd;
+        return depois.itemId == itemId && depois.uid == request.auth.uid
+          && (exists(mov)
+            // desfazer: o registro existia válido e agora está anulado
+            ? (get(mov).data.get('anulado', false) == false && depois.get('anulado', false) == true
+               && request.resource.data.qtd == resource.data.qtd - delta)
+            // registro novo
+            : (request.resource.data.qtd == resource.data.qtd + delta));
+      }
+    }
+
+    match /movimentos/{id} {
+      allow read: if professor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if professor() || (logado()
+        && envioDoAluno(request.resource.data, ['itemId', 'itemNome', 'qtdAntes'])
+        && request.resource.data.itemId is string
+        && estoqueAcompanha(request.resource.data, sinal(request.resource.data.tipo)));
+      // Desfazer do aluno: só o próprio registro, nos primeiros 2 minutos (com folga para o relógio e a rede).
+      allow update: if professor() || (logado()
+        && resource.data.uid == request.auth.uid
+        && resource.data.get('anulado', false) == false
+        && request.time < resource.data.criadoEm + duration.value(150, 's')
+        && request.resource.data.anulado == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anulado', 'anuladoEm', 'motivoAnulacao', 'anuladoPor'])
+        && request.resource.data.anuladoPor == request.auth.uid
+        && textoCurto(request.resource.data, 'motivoAnulacao', 140)
+        && estoqueAcompanha(resource.data, -1 * sinal(resource.data.tipo)));
+      allow delete: if false; // registro não se apaga: anula-se, com motivo
+
+      function estoqueAcompanha(d, s) {
+        let item = /databases/$(database)/documents/items/$(d.itemId);
+        return exists(item) && getAfter(item).data.qtd == get(item).data.qtd + s * d.qtd;
+      }
+    }
+
+    match /pedidosItem/{id} {
+      allow read, update, delete: if professor();
+      allow create: if logado()
+        && envioDoAluno(request.resource.data, ['nome', 'status'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 80;
+    }
+
+    // Foto de item: todos veem. Foto enviada pelo aluno (mov_, pedido_): só o professor vê.
+    match /fotos/{id} {
+      allow get: if professor() || (logado() && !id.matches('^(mov|pedido)_.*'));
+      allow create: if professor() || (logado()
+        && id.matches('^(mov|pedido)_.+')
+        && request.resource.data.keys().hasOnly(['dataUrl'])
+        && request.resource.data.dataUrl is string
+        && request.resource.data.dataUrl.size() < 700000
+        && request.resource.data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,.*'));
+      allow update, delete: if professor();
+    }
+
+    // Leitura do aluno (lista de professores, aula do dia, roteiro); só o professor muda.
+    match /professores/{id}  { allow read: if logado(); allow write: if professor(); }
+    match /turmas/{id} {
+      allow read: if logado();
+      allow create, update: if professor() && request.resource.data.nome is string && request.resource.data.nome.size() >= 1
+        && request.resource.data.experimentoIds is list;
+      allow delete: if professor();
+    }
+    match /aulas/{id} {
+      allow read: if logado();
+      allow create, update: if professor() && request.resource.data.data is string
+        && request.resource.data.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      allow delete: if professor();
+    }
+    match /experimentos/{id} { allow read: if logado(); allow write: if professor(); }
+
+    match /contagens/{id}    { allow read, write: if professor(); }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "fotos",
+      "fieldPath": "dataUrl",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "contagens",
+      "fieldPath": "detalhes",
+      "indexes": []
+    }
+  ]
+}

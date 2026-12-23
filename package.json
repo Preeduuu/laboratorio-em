@@ -1,0 +1,10 @@
+{
+  "name": "laboratorio-em",
+  "private": true,
+  "type": "module",
+  "description": "Turmas, estoque e reposição do Laboratório de Eletricidade e Magnetismo",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node tests/servidor.js"
+  }
+}

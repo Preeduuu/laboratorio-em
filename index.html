@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratório de Eletricidade e Magnetismo</title>
+<meta name="claude:search" content="Sistema de laborat&oacute;rio de f&iacute;sica no estilo Classroom: turmas, roteiros de experimentos, estoque de materiais e lista de reposi&ccedil;&atilde;o. O aluno registra retirada, devolu&ccedil;&atilde;o, falta ou avaria pelo celular; o professor v&ecirc; o que falta para cada aula. Uma pergunta por tela, figuras grandes, amarelo e capas coloridas.">
+<meta name="description" content="Turmas, roteiros, estoque e reposição do Laboratório de Eletricidade e Magnetismo.">
+<script>
+  // Tema escolhido pela pessoa (claro/escuro). Roda antes da página aparecer, para não piscar.
+  try { var t = localStorage.getItem('labestoque:tema'); if (t === 'claro' || t === 'escuro') document.documentElement.dataset.theme = t === 'claro' ? 'light' : 'dark'; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc91f">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icone-192.png">
+</head>
+<body>
+<!-- Topo do modo aluno: sem menu, só o nome do lab e a entrada do professor -->
+<header class="topo-aluno">
+  <span class="marca"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></span>
+  <nav class="menu-aluno" aria-label="Aluno"><a href="#registrar" data-rota="registrar">Registrar</a><a href="#roteiro" data-rota="roteiro">Aulas</a></nav>
+  <span class="barra"><button type="button" class="trocar-tema">Tema escuro</button><button type="button" id="sou-professor">Sou professor</button></span>
+</header>
+
+<div class="casca">
+  <aside class="lateral">
+    <a class="marca" href="#turmas"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></a>
+    <nav class="menu" aria-label="Seções">
+      <a href="#registrar" data-rota="registrar" data-icone="registrar" class="registrar">Registrar material</a>
+      <a href="#turmas" data-rota="turmas" data-icone="turmas">Turmas</a>
+      <a href="#itens" data-rota="itens" data-icone="estoque">Estoque</a>
+      <a href="#reposicao" data-rota="reposicao" data-icone="reposicao">Reposição</a>
+    </nav>
+    <div class="lateral-pe">
+      <nav class="menu" aria-label="Outras telas">
+        <a href="#inbox" data-rota="inbox" data-icone="inbox">Pedidos dos alunos</a>
+        <a href="#professores" data-rota="professores" data-icone="professores">Professores</a>
+        <a href="#qr" data-rota="qr" data-icone="qr">Etiquetas QR</a>
+      </nav>
+      <button type="button" class="trocar-tema">Tema escuro</button>
+      <p id="quem"></p>
+    </div>
+  </aside>
+
+  <div>
+    <header class="topo-mobile">
+      <a class="marca" href="#turmas"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></a>
+      <button type="button" class="trocar-tema">Tema escuro</button>
+    </header>
+    <div class="aviso" id="aviso"></div>
+    <main id="app"><p class="muted">Carregando…</p></main>
+  </div>
+</div>
+
+<nav class="abas" aria-label="Seções">
+  <a href="#turmas" data-rota="turmas" data-icone="turmas">Turmas</a>
+  <a href="#itens" data-rota="itens" data-icone="estoque">Estoque</a>
+  <a href="#reposicao" data-rota="reposicao" data-icone="reposicao">Reposição</a>
+  <a href="#registrar" data-rota="registrar" data-icone="registrar" class="registrar">Registrar</a>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
