@@ -3,7 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLocalStore } from '../js/data/local-store.js';
 import { createFirebaseStore } from '../js/data/firebase-store.js';
+import { enderecoDeTeste } from '../js/config/app-config.js';
 import { gerarSeed } from '../js/data/seed.js';
+
+test('só ?teste no endereço liga o modo de teste', () => {
+  assert.equal(enderecoDeTeste('?teste'), true);
+  for (const outro of ['', '?v=3', '?outro=teste']) assert.equal(enderecoDeTeste(outro), false);
+});
 
 const memoria = (ini = {}) => { const m = new Map(Object.entries(ini)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 

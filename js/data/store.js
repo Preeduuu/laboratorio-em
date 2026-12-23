@@ -1,12 +1,13 @@
-// Escolhe o adaptador: Firebase se houver configuração, senão modo demonstração local.
+// Escolhe o adaptador: Firebase se houver configuração; sem ela, ou no endereço de teste (?teste), dados locais.
 import { firebaseConfig, useEmulators } from '../config/firebase-config.js';
+import { emTeste } from '../config/app-config.js';
 
 let promessa;
 
 export function getStore() {
   if (!promessa) {
     promessa = (async () => {
-      if (firebaseConfig) {
+      if (firebaseConfig && !emTeste) {
         const { createFirebaseStore } = await import('./firebase-store.js');
         return createFirebaseStore(firebaseConfig, { useEmulators });
       }

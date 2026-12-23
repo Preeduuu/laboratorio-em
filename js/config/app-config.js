@@ -5,3 +5,10 @@ export const LAB = {
   instituicao: 'Instituto Federal do Maranhão (IFMA)',
   responsavel: '', // ex.: técnico ou professor responsável pelo laboratório
 };
+
+/**
+ * Endereço de teste: o site aberto com ?teste usa dados de exemplo guardados só neste navegador e deixa
+ * entrar como professor sem login. Nunca lê nem grava no Firebase.
+ */
+export const enderecoDeTeste = (busca) => new URLSearchParams(busca).has('teste');
+export const emTeste = enderecoDeTeste(globalThis.location?.search || '');

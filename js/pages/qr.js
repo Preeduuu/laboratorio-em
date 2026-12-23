@@ -2,6 +2,7 @@
 // Biblioteca: qrcode-generator (carregada no index.html via cdnjs).
 
 import { $, esc, copiarTexto, toast } from '../ui/dom.js';
+import { emTeste } from '../config/app-config.js';
 
 function svgQR(texto) {
   if (typeof window.qrcode !== 'function') return '<p class="muted small">Biblioteca de QR não carregou.</p>';
@@ -22,6 +23,7 @@ export async function render(main, store) {
       <div><h1>Etiquetas QR</h1><p>Cole o grande na porta e os pequenos nas gavetas.</p></div>
       <button type="button" class="prim nao-imprime" id="imprimir">Imprimir</button>
     </div>
+    ${emTeste ? '<div class="erros nao-imprime">Você está no endereço de teste. Não imprima estes códigos: eles abrem os dados de exemplo, não o estoque real.</div>' : ''}
     <section>
       <div class="qr-geral">
         <div class="etiqueta">${svgQR(urlGeral)}<b>Aponte a câmera</b><small>Pegou, devolveu, faltou ou quebrou? Registre aqui.</small></div>

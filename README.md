@@ -33,6 +33,12 @@ Abra `http://localhost:5173`. Para rodar os testes:
 npm test
 ```
 
+## Testar sem login
+
+Abra o site com `?teste` no fim: https://preeduuu.github.io/laboratorio-em/?teste
+
+Ali o botão **Sou professor** entra direto. Os dados são de exemplo e ficam só no navegador de quem abriu; o banco real não é lido nem alterado.
+
 ## Ligar ao Firebase
 
 Sem configuração, o app abre em **modo demonstração**: dados de exemplo, salvos só no navegador de quem abriu.

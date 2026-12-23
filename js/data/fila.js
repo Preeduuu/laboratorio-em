@@ -2,8 +2,11 @@
 // no celular do aluno e é enviado sozinho quando a internet voltar (ou ao abrir o app de novo).
 // Só erros de conexão vão para a fila; erro de regra (ex.: estoque insuficiente) aparece na hora.
 
-const CHAVE = 'labestoque:fila';
-const CHAVE_ERROS = 'labestoque:fila-erros';
+import { emTeste } from '../config/app-config.js';
+
+// Fila separada no endereço de teste: um registro real à espera de internet não pode ir parar nos dados de exemplo.
+const CHAVE = emTeste ? 'labestoque:fila-teste' : 'labestoque:fila';
+const CHAVE_ERROS = `${CHAVE}-erros`;
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } };
