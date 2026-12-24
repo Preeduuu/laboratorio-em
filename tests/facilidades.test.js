@@ -5,6 +5,8 @@ import { procurar, quaseIgual } from '../js/core/busca.js';
 import { anotarRegistro, devolucaoDe, kitDaBancada, lerEtiqueta, quantosComigo, registrosDeAvaria } from '../js/core/comigo.js';
 import { materiaisEmDisputa } from '../js/core/aulas.js';
 import { comOQueVolta, relatorioReposicao } from '../js/core/stock.js';
+import { contaDaPratica, ensaiar, INICIO } from '../js/core/ensaio.js';
+import { faixasDoResistor } from '../js/ui/figuras.js';
 import { gerarSeed } from '../js/data/seed.js';
 import { createLocalStore } from '../js/data/local-store.js';
 
@@ -93,4 +95,20 @@ test('sem internet: todo arquivo do app está na lista do service worker', () =>
   const sw = readFileSync(new URL('sw.js', raiz), 'utf8');
   const js = readdirSync(new URL('js', raiz), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.js'));
   assert.deepEqual(js.filter((f) => !sw.includes(`'./js/${f}'`)), []);
+});
+
+test('ensaio do "Como funciona" faz a mesma conta do estoque', () => {
+  const pegou = ensaiar(INICIO, 'retirada', 2);
+  assert.deepEqual(pegou, { armario: 3, comigo: 2, quebrados: 0 });
+  assert.deepEqual(ensaiar(pegou, 'devolucao', 9), INICIO); // não devolve mais do que pegou
+  assert.deepEqual(ensaiar(pegou, 'avaria', 3), { armario: 2, comigo: 0, quebrados: 3 }); // primeiro o que está na mão
+  assert.deepEqual(ensaiar(pegou, 'falta', 4), pegou);
+  assert.deepEqual([contaDaPratica(4, 2, 8), contaDaPratica(6, 2, 8)], [{ precisa: 8, falta: 0 }, { precisa: 12, falta: 4 }]);
+});
+
+test('faixas de cor do resistor seguem o valor do nome', () => {
+  assert.deepEqual(faixasDoResistor('Resistor 100 Ω'), [1, 0, 1]); // marrom, preto, marrom
+  assert.deepEqual(faixasDoResistor('Resistor 1 kΩ'), [1, 0, 2]); // marrom, preto, vermelho
+  assert.deepEqual(faixasDoResistor('Resistor 4,7 kΩ'), [4, 7, 2]); // amarelo, violeta, vermelho
+  assert.deepEqual(faixasDoResistor('Resistor 10 Ω'), [1, 0, 0]);
 });

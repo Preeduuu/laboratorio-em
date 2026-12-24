@@ -1,7 +1,7 @@
 // Roteiros de experimentos: materiais por bancada × nº de bancadas, cruzados com o estoque.
 
 import { $, esc, abasTurmas } from '../ui/dom.js';
-import { desenhoDe } from '../ui/icones.js';
+import { desenhoDe } from '../ui/figuras.js';
 import { dialogoRoteiro } from '../ui/dialogos.js';
 import { comOQueVolta, viabilidadeExperimento } from '../core/stock.js';
 

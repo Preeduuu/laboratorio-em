@@ -6,7 +6,8 @@
 //            #registrar-kit.<aulaId> (kit da bancada daquela aula).
 
 import { $, $$, esc, toast, thumb, carregarFotosVisiveis } from '../ui/dom.js';
-import { icone, lampadaAcesa } from '../ui/icones.js';
+import { icone } from '../ui/icones.js';
+import { cena, desenhoDe, lampadaAcesa } from '../ui/figuras.js';
 import { abrirLeitor } from '../ui/leitor-qr.js';
 import { validarMovimento } from '../core/stock.js';
 import { hojeISO, diasAtrasISO, fmtData } from '../core/dates.js';
@@ -69,7 +70,7 @@ export async function render(main, store, param) {
   // ---------- moldura das perguntas ----------
 
   /** O progresso é um fio que vai até a lâmpada; ela acende quando o registro termina. */
-  const fio = (n, total) => `<div class="fio" role="img" aria-label="Passo ${n} de ${total}">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'feito' : ''}"></i>`).join('')}${icone('lampada')}</div>`;
+  const fio = (n, total) => `<div class="fio" role="img" aria-label="Passo ${n} de ${total}">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'feito' : ''}"></i>`).join('')}${desenhoDe('lâmpada')}</div>`;
 
   function pintar({ titulo, corpo, aoVoltar = null, progresso = '' }) {
     main.innerHTML = `<div class="rapido">
@@ -114,7 +115,7 @@ export async function render(main, store, param) {
       ${temKit ? `<div class="atalho"><p><b>${esc(roteiroInicial.nome)}</b><span>Pegue de uma vez o material da sua bancada.</span></p><button type="button" id="kit">Pegar o kit</button></div>` : ''}
       ${meus.length ? `<div class="atalho"><p><b>${plural(pecas, 'peça está', 'peças estão')} com você</b><span>${meus.slice(0, 2).map((x) => esc(porId.get(x.itemId).nome)).join(', ')}${meus.length > 2 ? ` e mais ${meus.length - 2}` : ''}</span></p><button type="button" id="devolver">Devolver</button></div>` : ''}
       <div class="acoes-grandes">${ACOES.map((a) => `
-        <button type="button" class="acao-grande ${a.tipo}" data-tipo="${a.tipo}">${icone(a.tipo)}<b>${a.nome}</b><span>${a.ajuda}</span></button>`).join('')}</div>`);
+        <button type="button" class="acao-grande ${a.tipo}" data-tipo="${a.tipo}">${cena(a.tipo)}<b>${a.nome}</b><span>${a.ajuda}</span></button>`).join('')}</div>`);
     $$('[data-tipo]', main).forEach((b) => {
       b.onclick = () => { r.tipo = b.dataset.tipo; r.acabou = false; if (itemDoLink) escolher(itemDoLink); avancar('tipo'); };
     });

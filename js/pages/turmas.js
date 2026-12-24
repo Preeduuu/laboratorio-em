@@ -4,7 +4,8 @@
 // O seletor de professor filtra a tela inteira e fica lembrado neste aparelho.
 
 import { $, esc, menuMais, toast, baixarArquivo, partesData, abasTurmas, capaDaTurma } from '../ui/dom.js';
-import { desenhoDe, icone } from '../ui/icones.js';
+import { icone } from '../ui/icones.js';
+import { desenhoDe } from '../ui/figuras.js';
 import { dialogoTurma, abrirDialogo } from '../ui/dialogos.js';
 import { listaRegistros, ligarFotosDeRegistro } from '../ui/registros.js';
 import { relatorioReposicao, comOQueVolta, materialEmUso, calibracoesProximas } from '../core/stock.js';
@@ -104,7 +105,7 @@ export async function render(main, store, param, { sair } = {}) {
       : faltam.length ? ['alta', `Falta ${faltam.slice(0, 2).map((m) => esc(m.nome)).join(', ')}${faltam.length > 2 ? ` e mais ${faltam.length - 2}` : ''}`]
         : ['ok', 'Material completo'];
     return `<li><a class="turma" href="#turma-${esc(t.id)}">
-      <span class="turma-topo ${capaDaTurma(t, d.turmas)}">${desenhoDe(roteiros[0]?.nome || t.nome)}<b>${esc(t.disciplina || t.nome)}</b><span>${[t.codigo, t.professor].filter(Boolean).map(esc).join(', ')}</span></span>
+      <span class="turma-topo ${capaDaTurma(t, d.turmas)}">${desenhoDe(roteiros[0]?.nome || t.nome, true)}<b>${esc(t.disciplina || t.nome)}</b><span>${[t.codigo, t.professor].filter(Boolean).map(esc).join(', ')}</span></span>
       <span class="turma-corpo">
         <span class="turma-prox">${prox ? `<b>${esc(d.exps.get(prox.experimentoId)?.nome || 'Prática removida')}</b><span class="small muted">${prox.data === hojeISO() ? 'hoje' : `${p.semana}, ${p.dia} ${p.mes}`}${prox.horaInicio ? `, ${esc(prox.horaInicio)}` : ''}</span>` : '<span class="muted">Sem aula marcada</span>'}</span>
         <span class="st ${estado[0]}">${estado[1]}</span>

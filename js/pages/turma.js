@@ -2,7 +2,7 @@
 // e os registros que os alunos mandaram pelo QR para esta turma.
 
 import { $, esc, menuMais, thumb, carregarFotosVisiveis, partesData, toast, capaDaTurma } from '../ui/dom.js';
-import { desenhoDe } from '../ui/icones.js';
+import { desenhoDe } from '../ui/figuras.js';
 import { dialogoTurma, dialogoAula, dialogoSeparar, dialogoPosAula, dialogoRoteiro } from '../ui/dialogos.js';
 import { listaRegistros, ligarFotosDeRegistro } from '../ui/registros.js';
 import { etapasDaAula } from '../core/aulas.js';
@@ -43,7 +43,7 @@ export async function render(main, store, id) {
 
     main.innerHTML = `<div id="turma-raiz">
       <p class="volta"><a href="#turmas">Todas as turmas</a></p>
-      <header class="turma-cab ${capaDaTurma(turma, d.turmas)}">${desenhoDe(roteiros[0]?.nome || turma.nome)}
+      <header class="turma-cab ${capaDaTurma(turma, d.turmas)}">${desenhoDe(roteiros[0]?.nome || turma.nome, true)}
         <div><h1>${esc(turma.disciplina || turma.nome)}</h1>
           <p>${[turma.codigo, turma.periodo, turma.professor].filter(Boolean).map(esc).join(', ')}${turma.ativa === false ? ' (arquivada)' : ''}</p></div>
         <button type="button" data-acao="editar">Editar turma</button>

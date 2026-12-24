@@ -1,6 +1,6 @@
 // Utilitários de interface pequenos. Todo dado vindo do banco passa por esc().
 
-import { desenhoDe } from './icones.js';
+import { desenhoDe } from './figuras.js';
 
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];

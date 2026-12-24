@@ -43,7 +43,7 @@ export async function render(main, store) {
     const lista = filtrados();
     const porTipo = Object.keys(TIPOS).map((k) => [k, lista.filter((m) => m.tipo === k && !m.anulado).length]).filter(([, n]) => n);
     const validosN = lista.filter((m) => !m.anulado);
-    $('#contagem', main).textContent = `${validosN.length} registros${lista.length > validosN.length ? ` (+${lista.length - validosN.length} anulados)` : ''}` + (porTipo.length ? ` — ${porTipo.map(([k, n]) => `${n} ${TIPOS[k].label.toLowerCase()}`).join(', ')}` : '');
+    $('#contagem', main).textContent = `${validosN.length} registros${lista.length > validosN.length ? ` (+${lista.length - validosN.length} anulados)` : ''}` + (porTipo.length ? `: ${porTipo.map(([k, n]) => `${TIPOS[k].label.toLowerCase()} ${n}`).join(', ')}` : '');
     $('#tabela', main).innerHTML = lista.length ? `<div class="tabela-wrap"><table class="stack">
       <thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="r">Qtd</th><th>Responsável</th><th>Turma</th><th>Observação</th>${editavel ? '<th></th>' : ''}</tr></thead>
       <tbody>${lista.map((m) => `<tr class="${m.anulado ? 'anulado' : ''}">
