@@ -110,22 +110,25 @@ export function sugerirMinimo({ demandaExp = 0, consumoMensal = 0, prazoCompraMe
 /**
  * Relatório de reposição: uma linha por item, ordenada por prioridade.
  * Com `turmas`, a demanda vem só dos roteiros das turmas ATIVAS; sem turmas, de todos os roteiros ativos.
+ * Material emprestado que ainda volta não vira compra (comOQueVolta): `tem` = armário + `fora`.
  * Desempate dentro da mesma prioridade: aula em risco mais próxima, mais faltas no mês, maior custo.
  */
 export function relatorioReposicao(itens, experimentos, movimentos, agora = Date.now(), aulas = [], turmas = []) {
   const demanda = demandaPorItem(roteirosEmUso(turmas, experimentos, aulas, agora));
-  const aulasEmRisco = aulasComFalta(aulasDeTurmasAtivas(aulas, turmas), experimentos, itens, agora, 14);
-  const linhas = itens.map((item) => {
+  const totais = comOQueVolta(itens, movimentos, agora);
+  const aulasEmRisco = aulasComFalta(aulasDeTurmasAtivas(aulas, turmas), experimentos, totais, agora, 14);
+  const linhas = itens.map((item, i) => {
+    const { qtd: tem, fora } = totais[i];
     const d = demanda.get(item.id) || { qtd: 0, experimentos: [] };
     const st = estatisticasItem(item.id, movimentos, agora);
     const minimo = item.minimo || 0;
     const alvo = Math.max(minimo, d.qtd);
-    const sugestao = Math.max(0, alvo - item.qtd);
+    const sugestao = Math.max(0, alvo - tem);
     const motivos = [];
     let prioridade = 'ok';
     let proximaAula = null; // data da 1ª aula que este item impede
 
-    const bloqueados = d.experimentos.filter((e) => item.qtd < e.qtd);
+    const bloqueados = d.experimentos.filter((e) => tem < e.qtd);
     if (bloqueados.length) {
       prioridade = 'alta';
       motivos.push(`Não dá para: ${bloqueados.map((e) => `${e.nome} (precisa ${e.qtd})`).join('; ')}`);
@@ -134,10 +137,10 @@ export function relatorioReposicao(itens, experimentos, movimentos, agora = Date
       const f = a.faltando.find((x) => x.itemId === item.id);
       if (f) { prioridade = 'alta'; proximaAula ??= a.data; motivos.push(`Aula de ${a.dataBR} (${[a.nome, a.turma].filter(Boolean).join(', ')}) precisa de ${f.precisa}`); }
     }
-    if (item.qtd === 0 && alvo > 0) { prioridade = 'alta'; motivos.push('Estoque zerado'); }
+    if (tem === 0 && alvo > 0) { prioridade = 'alta'; motivos.push('Estoque zerado'); }
     if (st.faltas30 >= 2) { prioridade = 'alta'; motivos.push(`${st.faltas30} faltas nos últimos 30 dias`); }
     else if (st.faltas30 === 1) { prioridade = pior(prioridade, 'media'); motivos.push('1 falta nos últimos 30 dias'); }
-    if (item.qtd < minimo) { prioridade = pior(prioridade, 'media'); motivos.push(`Abaixo do mínimo (${item.qtd} de ${minimo})`); }
+    if (tem < minimo) { prioridade = pior(prioridade, 'media'); motivos.push(`Abaixo do mínimo (${tem} de ${minimo})`); }
     if (st.avarias90 > 0) motivos.push(`${st.avarias90} com avaria em 90 dias`);
 
     const minimoSugerido = sugerirMinimo({ demandaExp: d.qtd, consumoMensal: st.consumoMensal });
@@ -149,7 +152,7 @@ export function relatorioReposicao(itens, experimentos, movimentos, agora = Date
 
     const preco = item.precoUnit ?? st.ultimoPreco ?? 0;
     return {
-      item, prioridade, motivos, sugestao, alvo, proximaAula,
+      item, tem, fora, prioridade, motivos, sugestao, alvo, proximaAula,
       turmas: [...new Set(d.experimentos.flatMap((e) => e.turmas))],
       demandaExp: d.qtd, experimentos: d.experimentos,
       faltas30: st.faltas30, avarias90: st.avarias90, consumo90: st.consumo90, minimoSugerido,
@@ -230,6 +233,22 @@ export function materialEmUso(itens, movimentosTodos, agora = Date.now()) {
     .filter((g) => g.qtd > 0)
     .map((g) => ({ ...g, dias: Math.max(0, Math.round((agora - isoParaMs(g.desde)) / 864e5)) }))
     .sort((a, b) => b.dias - a.dias);
+}
+
+// Depois deste prazo, o que saiu e não voltou deixa de contar como do laboratório (provável perda).
+export const DIAS_PARA_VOLTAR = 30;
+
+/**
+ * Itens com o que o laboratório TEM: o que está no armário + o que está emprestado e ainda volta.
+ * É a quantidade certa para decidir compra e conferir aula futura. Para separar material agora, vale só o armário.
+ * Devolve cópias com qtd = total, `noArmario` e `fora`.
+ */
+export function comOQueVolta(itens, movimentos, agora = Date.now()) {
+  const fora = new Map();
+  for (const g of materialEmUso(itens, movimentos, agora)) {
+    if (g.dias <= DIAS_PARA_VOLTAR) fora.set(g.itemId, (fora.get(g.itemId) || 0) + g.qtd);
+  }
+  return itens.map((i) => ({ ...i, qtd: i.qtd + (fora.get(i.id) || 0), noArmario: i.qtd, fora: fora.get(i.id) || 0 }));
 }
 
 /** Lista de separação (pick list) do material de uma aula. */

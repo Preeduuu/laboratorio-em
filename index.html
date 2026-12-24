@@ -24,12 +24,13 @@
 <header class="topo-aluno">
   <span class="marca"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></span>
   <nav class="menu-aluno" aria-label="Aluno"><a href="#registrar" data-rota="registrar">Registrar</a><a href="#roteiro" data-rota="roteiro">Aulas</a></nav>
-  <span class="barra"><button type="button" class="trocar-tema">Tema escuro</button><button type="button" id="sou-professor">Sou professor</button></span>
+  <span class="barra"><a class="btn redondo" href="#ajuda" data-icone="ajuda" aria-label="Como funciona" title="Como funciona"></a><button type="button" id="sou-professor">Sou professor</button></span>
 </header>
 
 <div class="casca">
   <aside class="lateral">
     <a class="marca" href="#turmas"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></a>
+    <button type="button" class="abrir-busca" data-icone="lupa">Procurar</button>
     <nav class="menu" aria-label="Seções">
       <a href="#registrar" data-rota="registrar" data-icone="registrar" class="registrar">Registrar material</a>
       <a href="#turmas" data-rota="turmas" data-icone="turmas">Turmas</a>
@@ -41,6 +42,7 @@
         <a href="#inbox" data-rota="inbox" data-icone="inbox">Pedidos dos alunos</a>
         <a href="#professores" data-rota="professores" data-icone="professores">Professores</a>
         <a href="#qr" data-rota="qr" data-icone="qr">Etiquetas QR</a>
+        <a href="#ajuda" data-rota="ajuda" data-icone="ajuda">Como funciona</a>
       </nav>
       <button type="button" class="trocar-tema">Tema escuro</button>
       <p id="quem"></p>
@@ -50,7 +52,10 @@
   <div>
     <header class="topo-mobile">
       <a class="marca" href="#turmas"><b>Laboratório</b><span>Eletricidade e Magnetismo</span></a>
-      <button type="button" class="trocar-tema">Tema escuro</button>
+      <span class="barra">
+        <button type="button" class="redondo abrir-busca" data-icone="lupa" aria-label="Procurar" title="Procurar"></button>
+        <a class="btn redondo" href="#ajuda" data-icone="ajuda" aria-label="Como funciona" title="Como funciona"></a>
+      </span>
     </header>
     <div class="aviso" id="aviso"></div>
     <main id="app"><p class="muted">Carregando…</p></main>

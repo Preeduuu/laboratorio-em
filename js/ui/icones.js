@@ -13,6 +13,10 @@ const ICONES = {
   camera: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>',
   certo: '<path d="M5 12.500l4.500 4.500L19 7"/>',
+  abrir: '<path d="M9 5l7 7-7 7"/>',
+  lupa: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
+  ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.700a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.500M12 16.500v.1"/>',
+  lampada: '<path d="M12 3a6.500 6.500 0 0 0-3.500 12v3h7v-3A6.500 6.500 0 0 0 12 3zM10 21h4"/>',
   // os quatro acontecimentos do registro
   retirada: '<path d="M4 13v7h16v-7M12 15V3M7 8l5-5 5 5"/>',
   devolucao: '<path d="M4 13v7h16v-7M12 3v12M7 10l5 5 5-5"/>',
@@ -21,6 +25,13 @@ const ICONES = {
 };
 
 export const icone = (nome) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
+
+/** Fim do registro: a corrente percorre o fio e a lâmpada acende. Sem animação, já aparece acesa. */
+export const lampadaAcesa = () => `<svg class="lampada-ok" viewBox="0 0 240 130" aria-hidden="true">
+  <path class="fio-base" d="M0 112h84q24 0 24-14V86"/><path class="corrente" pathLength="1" d="M0 112h84q24 0 24-14V86"/>
+  <path class="raios" d="M72 20l-9-9M168 20l9-9M58 52H45M182 52h13"/>
+  <path class="bulbo" d="M120 14a36 36 0 0 0-20 66v12h40V80a36 36 0 0 0-20-66z"/><path class="rosca" d="M106 100h28M111 109h18"/>
+  <path class="visto" d="M106 50l10 10 19-21"/></svg>`;
 
 // A primeira palavra que aparecer no texto (sem acento) escolhe a figura.
 const FIGURAS = [

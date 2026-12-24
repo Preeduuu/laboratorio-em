@@ -4,19 +4,21 @@
 
 import { $, esc, menuMais, partesData, abasTurmas } from '../ui/dom.js';
 import { dialogoAula, dialogoSeparar, dialogoPosAula } from '../ui/dialogos.js';
-import { proximasAulas } from '../core/stock.js';
+import { comOQueVolta, proximasAulas } from '../core/stock.js';
 import { hojeISO } from '../core/dates.js';
 import { etapasDaAula, conflitosDeHorario } from '../core/aulas.js';
 
 export async function render(main, store) {
-  let itens, experimentos, aulas, professores, turmas;
+  let itens, totais, experimentos, aulas, professores, turmas;
   const editavel = store.podeEditar();
 
   async function carregar() {
-    [itens, experimentos, aulas, professores, turmas] = await Promise.all([store.listarItens(), store.listarExperimentos(), store.listarAulas(), store.listarProfessores(), store.listarTurmas()]);
+    let movimentos;
+    [itens, experimentos, aulas, professores, turmas, movimentos] = await Promise.all([store.listarItens(), store.listarExperimentos(), store.listarAulas(), store.listarProfessores(), store.listarTurmas(), store.listarMovimentos()]);
+    totais = comOQueVolta(itens, movimentos);
     desenhar();
   }
-  const ctx = () => ({ store, itens, experimentos, aulas, professores, turmas, aoSalvar: carregar });
+  const ctx = () => ({ store, itens, totais, experimentos, aulas, professores, turmas, aoSalvar: carregar });
 
   const ROT_ETAPA = { material: 'Material', roteiro: 'Passo a passo', separacao: 'Separado', posAula: 'Pós-aula' };
   // 4 bolinhas discretas no lugar da régua: o detalhe fica no texto da próxima ação.
@@ -51,7 +53,7 @@ export async function render(main, store) {
   }
 
   function desenhar() {
-    const porId = new Map(itens.map((i) => [i.id, i]));
+    const porId = new Map(totais.map((i) => [i.id, i]));
     const exps = new Map(experimentos.map((e) => [e.id, e]));
     const porHora = (x, y) => x.data.localeCompare(y.data) || String(x.horaInicio || '').localeCompare(String(y.horaInicio || ''));
     const futuras = proximasAulas(aulas, Date.now(), 3650).sort(porHora);

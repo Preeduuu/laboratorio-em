@@ -28,6 +28,27 @@ export function conflitosDeHorario(aulas, aula) {
   });
 }
 
+/**
+ * Duas aulas ao mesmo tempo (laboratórios vizinhos dividindo o armário): material que dá para uma,
+ * mas não para as duas. Devolve [{ itemId, nome, precisa, tem }], com o total das aulas que se sobrepõem.
+ */
+export function materiaisEmDisputa(aula, aulas, experimentos, itensPorId) {
+  const juntas = conflitosDeHorario(aulas, aula);
+  if (!juntas.length) return [];
+  const exps = new Map(experimentos.map((e) => [e.id, e]));
+  const usos = new Map();
+  for (const a of [aula, ...juntas]) {
+    const exp = exps.get(a.experimentoId);
+    for (const m of exp?.materiais || []) {
+      const u = usos.get(m.itemId) || { total: 0, aulas: 0 };
+      u.total += m.qtdPorBancada * Math.max(1, a.bancadas || exp.bancadas || 1); u.aulas += 1;
+      usos.set(m.itemId, u);
+    }
+  }
+  return [...usos].filter(([id, u]) => u.aulas > 1 && u.total > (itensPorId.get(id)?.qtd ?? 0))
+    .map(([itemId, u]) => ({ itemId, nome: itensPorId.get(itemId)?.nome ?? '(item removido)', precisa: u.total, tem: itensPorId.get(itemId)?.qtd ?? 0 }));
+}
+
 /** Valida o horário digitado. Lista de erros (vazia = ok). Horário é opcional, mas se tiver, precisa dos dois. */
 export function validarHorario(aula) {
   const ini = minutos(aula.horaInicio), fim = minutos(aula.horaFim);

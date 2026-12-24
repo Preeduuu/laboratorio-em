@@ -8,9 +8,10 @@ export function render(main, store, param, { entrar }) {
     <div class="inicio">
       <h1>Quem é você?</h1>
       <div class="acoes-grandes">
-        <button type="button" class="acao-grande retirada" id="aluno">${icone('professores')}<b>Aluno</b><span>Registrar material</span></button>
-        <button type="button" class="acao-grande falta" id="professor">${icone('turmas')}<b>Professor</b><span>Turmas e estoque</span></button>
+        <button type="button" class="acao-grande retirada" id="aluno">${icone('professores')}<b>Aluno</b><span>Peguei, devolvi ou quebrou</span></button>
+        <button type="button" class="acao-grande falta" id="professor">${icone('turmas')}<b>Professor</b><span>Turmas, estoque e compras</span></button>
       </div>
+      <a class="btn grande" href="#ajuda">Primeira vez? Veja como funciona</a>
     </div>`;
   $('#aluno', main).onclick = () => { location.hash = '#registrar'; };
   $('#professor', main).onclick = entrar;

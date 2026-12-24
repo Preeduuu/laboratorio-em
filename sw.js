@@ -3,7 +3,7 @@
 // guardada e, ao mesmo tempo, busca a versão nova no GitHub Pages (que vale na próxima abertura).
 // Dados (Firebase) e fontes NÃO passam por aqui: o Firebase tem o próprio cache.
 // Ao publicar uma versão nova, aumente o número abaixo para os celulares baixarem tudo de novo.
-const VERSAO = 'laboratorio-em-v5';
+const VERSAO = 'laboratorio-em-v6';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const ARQUIVOS = [
   './js/config/app-config.js',
   './js/config/firebase-config.js',
   './js/core/aulas.js',
+  './js/core/busca.js',
+  './js/core/comigo.js',
   './js/core/csv.js',
   './js/core/dates.js',
   './js/core/image.js',
@@ -20,11 +22,13 @@ const ARQUIVOS = [
   './js/core/relatorio.js',
   './js/core/stock.js',
   './js/core/turmas.js',
+  './js/data/comigo.js',
   './js/data/fila.js',
   './js/data/firebase-store.js',
   './js/data/local-store.js',
   './js/data/seed.js',
   './js/data/store.js',
+  './js/pages/ajuda.js',
   './js/pages/aulas.js',
   './js/pages/contagem.js',
   './js/pages/experimentos.js',
@@ -41,10 +45,12 @@ const ARQUIVOS = [
   './js/pages/roteiro.js',
   './js/pages/turma.js',
   './js/pages/turmas.js',
+  './js/ui/busca-geral.js',
   './js/ui/dialogos.js',
   './js/ui/dom.js',
   './js/ui/graficos.js',
   './js/ui/icones.js',
+  './js/ui/leitor-qr.js',
   './js/ui/registros.js',
   './icons/icone-192.png',
 ];

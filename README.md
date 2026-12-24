@@ -10,11 +10,13 @@ Controle de estoque e de aulas práticas do laboratório de Física do IFMA. Fun
 
 | Tela | Para quê |
 |---|---|
-| Registrar | Peguei, devolvi, faltou, quebrou. Foto e recado opcionais. Guarda no celular se faltar internet |
+| Como funciona | Passo a passo para aluno e professor, com as dúvidas comuns |
+| Registrar | Peguei, devolvi, faltou, quebrou. Kit da bancada de uma vez, devolução em um toque, leitor de etiqueta. Guarda no celular se faltar internet |
+| Procurar | Lupa ou tecla `/`: materiais, turmas, práticas e telas. Aceita apelido e erro de digitação |
 | Turmas | Práticas de cada turma, material conferido com o estoque, próxima aula, registros dos alunos |
-| Práticas e Agenda | Passo a passo, material por bancada, separação antes da aula, "como foi" depois |
-| Estoque | Cadastro com foto, mínimo, histórico, compras, importação de planilha, contagem do armário |
-| Reposição | Lista de compra por prioridade, com o motivo de cada item, e relatório para impressão |
+| Práticas e Agenda | Passo a passo, material por bancada, separação antes da aula com aviso de material disputado, "como foi" depois |
+| Estoque | O que está acabando, quem está com o quê, cadastro com foto, mínimo, histórico, compras, importação de planilha, contagem do armário |
+| Reposição | Lista de compra por prioridade, com o motivo de cada item, botão "Chegou" para dar entrada, e relatório. Material emprestado há até 30 dias não vira compra |
 | Etiquetas QR | Uma para a porta, outras para gavetas e armários |
 
 Tudo é calculado por regras fixas. Não há inteligência artificial em execução.

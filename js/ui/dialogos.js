@@ -1,10 +1,10 @@
 // Diálogos usados por mais de uma tela (turma, agenda, roteiros).
 // `ctx` = { store, itens, experimentos, aulas, professores, turmas, aoSalvar }: os dados já carregados
-// pela tela e o que fazer depois de gravar.
+// pela tela e o que fazer depois de gravar. `totais` (opcional) = itens somados ao que está emprestado.
 
 import { esc, toast, confirmar, copiarTexto } from './dom.js';
-import { viabilidadeExperimento, listaSeparacao } from '../core/stock.js';
-import { conflitosDeHorario, validarHorario, registrosDoPosAula } from '../core/aulas.js';
+import { viabilidadeExperimento, listaSeparacao, validarMovimento } from '../core/stock.js';
+import { conflitosDeHorario, materiaisEmDisputa, validarHorario, registrosDoPosAula } from '../core/aulas.js';
 import { nomeDaTurma, idDaTurma, aulasDaTurma, ehDoProfessor } from '../core/turmas.js';
 import { hojeISO, fmtData } from '../core/dates.js';
 
@@ -110,11 +110,11 @@ export function dialogoTurma(turma, ctx) {
 
 /** `inicial` pré-preenche uma aula nova (ex.: a turma e o roteiro de onde a pessoa clicou). */
 export function dialogoAula(aula, ctx, inicial = {}) {
-  const { store, itens, experimentos, aulas, professores, turmas, aoSalvar } = ctx;
+  const { store, itens, totais = itens, experimentos, aulas, professores, turmas, aoSalvar } = ctx;
   const nova = !aula;
   const primeiro = experimentos.find((e) => e.id === inicial.experimentoId) || experimentos[0];
   const a = aula || { data: hojeISO(), experimentoId: primeiro?.id || '', bancadas: primeiro?.bancadas || 4, professor: '', turma: '', obs: '', ...inicial };
-  const porId = new Map(itens.map((i) => [i.id, i]));
+  const porId = new Map(totais.map((i) => [i.id, i]));
   const turmaDe = (id) => turmas.find((t) => t.id === id);
   const d = abrirDialogo({
     titulo: nova ? 'Agendar aula' : 'Editar aula', form: true,
@@ -140,8 +140,10 @@ export function dialogoAula(aula, ctx, inicial = {}) {
     const exp = experimentos.find((e) => e.id === f.experimentoId.value);
     if (!exp) return;
     const v = viabilidadeExperimento(exp, porId, parseInt(f.bancadas.value, 10) || 1);
-    const choque = conflitosDeHorario(aulas, { id: a.id, data: f.data.value, horaInicio: f.horaInicio.value, horaFim: f.horaFim.value });
-    d.dlg.querySelector('[data-previa]').innerHTML = (choque.length ? `<div class="erros" style="margin-bottom:8px">O laboratório já está reservado nesse horário: ${choque.map((c) => `${esc(experimentos.find((e) => e.id === c.experimentoId)?.nome || 'aula')} (${esc(c.horaInicio)}–${esc(c.horaFim)}, ${esc(c.professor || '')})`).join('; ')}.</div>` : '')
+    const pretendida = { id: a.id, data: f.data.value, horaInicio: f.horaInicio.value, horaFim: f.horaFim.value, experimentoId: exp.id, bancadas: v.bancadas };
+    const choque = conflitosDeHorario(aulas, pretendida);
+    const disputa = materiaisEmDisputa(pretendida, aulas, experimentos, porId);
+    d.dlg.querySelector('[data-previa]').innerHTML = (choque.length ? `<div class="erros" style="margin-bottom:8px">O laboratório já está reservado nesse horário: ${choque.map((c) => `${esc(experimentos.find((e) => e.id === c.experimentoId)?.nome || 'aula')} (${esc(c.horaInicio)}–${esc(c.horaFim)}, ${esc(c.professor || '')})`).join('; ')}.${disputa.length ? ` Também não há material para as aulas juntas: ${disputa.map((x) => `${esc(x.nome)} (precisa de ${x.precisa}, tem ${x.tem})`).join(', ')}.` : ''}</div>` : '')
       + (v.viavel ? `<p class="small">O estoque atual cobre as ${v.bancadas} bancadas.</p>`
         : `<div class="erros">Com o estoque de hoje dá para ${v.bancadasPossiveis} de ${v.bancadas} bancadas. Falta: ${v.faltando.map((x) => `${esc(x.nome)} (${x.falta})`).join(', ')}. A falta já entra na reposição.</div>`);
   };
@@ -190,29 +192,58 @@ export function dialogoAula(aula, ctx, inicial = {}) {
   });
 }
 
-/** Lista de separação com caixas de marcar (ficam só na tela; servem para conferir ao montar as bancadas). */
+const CHAVE_SEPARAR = 'labestoque:separando';
+const lerSeparados = () => { try { return JSON.parse(localStorage.getItem(CHAVE_SEPARAR) || '{}'); } catch { return {}; } };
+const gravarSeparados = (v) => { try { localStorage.setItem(CHAVE_SEPARAR, JSON.stringify(v)); } catch { /* sem espaço */ } };
+
+/** Imprime só o diálogo aberto (o resto da página some no papel). */
+function imprimirDialogo() {
+  document.body.classList.add('imprime-dialogo');
+  window.addEventListener('afterprint', () => document.body.classList.remove('imprime-dialogo'), { once: true });
+  try { window.print(); } catch { document.body.classList.remove('imprime-dialogo'); toast('Impressão indisponível aqui.'); }
+}
+
+/** Lista de separação com caixas de marcar. O que já foi marcado fica salvo neste aparelho até a aula ser separada. */
 export function dialogoSeparar(aula, { store, itens, experimentos, aoSalvar }) {
   const exp = experimentos.find((e) => e.id === aula.experimentoId);
   const bancadas = aula.bancadas || exp.bancadas;
   const lista = listaSeparacao(exp, bancadas, new Map(itens.map((i) => [i.id, i])));
+  const marcados = new Set(lerSeparados()[aula.id] || []);
   const { dlg, erro } = abrirDialogo({
     titulo: `Separar: ${exp.nome}`,
     corpo: `
       <p class="muted small">${[fmtData(aula.data), aula.turma, `${bancadas} bancadas`].filter(Boolean).map(esc).join(', ')}. Ordenado por local, para fazer uma volta só pelo laboratório.</p>
+      ${aula.status === 'separada' ? '' : '<p class="st nao-imprime" data-conta></p>'}
       <ul class="lista separar">${lista.map((l, i) => `
-        <li>
-          <input type="checkbox" id="sep${i}">
+        <li class="${marcados.has(l.itemId) ? 'feito' : ''}">
+          <input type="checkbox" id="sep${i}" value="${esc(l.itemId)}" ${marcados.has(l.itemId) ? 'checked' : ''}>
           <label for="sep${i}"><span class="nome"><b>${l.total}</b> × ${esc(l.nome)}</span>
             <span class="muted small">${esc(l.local || 'sem local')}, ${l.porBancada} por bancada</span></label>
           ${l.ok ? `<span class="muted small num">tem ${l.tem}</span>` : `<span class="tag alta">só tem ${l.tem}</span>`}
         </li>`).join('')}</ul>`,
-    pe: `<button type="button" data-copiar>Copiar lista</button>
-      ${aula.status === 'separada' ? '' : '<button type="button" class="prim" data-marcar>Marcar como separado</button>'}`,
+    pe: `<button type="button" data-copiar>Copiar</button><button type="button" data-imprimir>Imprimir</button>
+      ${aula.status === 'separada' ? '' : '<button type="button" class="prim" data-marcar>Tudo separado</button>'}`,
   });
-  dlg.querySelector('.separar').addEventListener('change', (e) => e.target.closest('li').classList.toggle('feito', e.target.checked));
+  const contar = () => {
+    const el = dlg.querySelector('[data-conta]');
+    if (!el) return;
+    const n = dlg.querySelectorAll('.separar input:checked').length;
+    el.textContent = n === lista.length ? 'Tudo na mão. Agora toque em “Tudo separado”.' : `${n} de ${lista.length} separados`;
+    el.className = `st nao-imprime ${n === lista.length ? 'ok' : ''}`;
+  };
+  contar();
+  dlg.querySelector('.separar').addEventListener('change', (e) => {
+    e.target.closest('li').classList.toggle('feito', e.target.checked);
+    gravarSeparados({ ...lerSeparados(), [aula.id]: [...dlg.querySelectorAll('.separar input:checked')].map((c) => c.value) });
+    contar();
+  });
+  dlg.querySelector('[data-imprimir]').onclick = imprimirDialogo;
   dlg.querySelector('[data-marcar]')?.addEventListener('click', async () => {
-    try { await store.salvarAula({ ...aula, status: 'separada' }); dlg.close(); toast('Material marcado como separado.'); aoSalvar(); }
-    catch (e) { erro(e.message); }
+    try {
+      await store.salvarAula({ ...aula, status: 'separada' });
+      const { [aula.id]: _, ...resto } = lerSeparados(); gravarSeparados(resto);
+      dlg.close(); toast('Material marcado como separado.'); aoSalvar();
+    } catch (e) { erro(e.message); }
   });
   dlg.querySelector('[data-copiar]').onclick = () => copiarTexto(
     `Separar para ${exp.nome} (${fmtData(aula.data)}, ${bancadas} bancadas)\n`
@@ -252,6 +283,30 @@ export function dialogoPosAula(aula, { store, itens, experimentos, aoSalvar }) {
     const n = pendentes.total;
     toast(n ? `Aula concluída. ${n} ${n === 1 ? 'registro entrou' : 'registros entraram'} no estoque.` : 'Aula concluída sem problemas.');
     aoSalvar();
+  });
+}
+
+// ---------- compra que chegou ----------
+
+/** Entrada de material comprado, já com a quantidade sugerida pela reposição. */
+export function dialogoChegou(item, sugestao, { store, aoSalvar }) {
+  const d = abrirDialogo({
+    titulo: 'Chegou material', form: true,
+    corpo: `<p>Quantos <b>${esc(item.nome)}</b> chegaram? Hoje tem ${item.qtd}.</p>
+      <div class="campos">
+        <label>Quantos chegaram<input name="qtd" type="number" inputmode="numeric" min="1" step="1" value="${sugestao || ''}"></label>
+        <label>Preço de cada (R$)<input name="preco" type="number" inputmode="decimal" min="0" step="0.01" value="${item.precoUnit ?? ''}"></label>
+      </div>`,
+    pe: '<button type="submit" class="prim">Somar ao estoque</button>',
+  });
+  const ler = () => ({
+    itemId: item.id, tipo: 'entrada', qtd: parseInt(d.form.qtd.value, 10), professor: 'Compra', data: hojeISO(), obs: '',
+    precoUnit: d.form.preco.value === '' ? null : Number(d.form.preco.value),
+  });
+  aoEnviar(d, () => validarMovimento(ler(), item), async () => {
+    const m = ler();
+    await store.registrarMovimento(m);
+    toast(`${m.qtd} × ${item.nome} no estoque.`); aoSalvar();
   });
 }
 

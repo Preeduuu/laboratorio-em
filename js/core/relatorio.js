@@ -2,7 +2,7 @@
 // Toda frase e todo gráfico do relatório saem daqui, a partir dos registros — nada é estimado "no olho".
 
 import { isoLocal, fmtData } from './dates.js';
-import { relatorioReposicao, materialEmUso, aulasComFalta, calibracoesProximas } from './stock.js';
+import { relatorioReposicao, comOQueVolta, materialEmUso, aulasComFalta, calibracoesProximas } from './stock.js';
 import { aulasDeTurmasAtivas } from './turmas.js';
 
 const DIA = 864e5;
@@ -62,8 +62,8 @@ export function rankingProblemas(movs, limite = 8) {
 /** Cobertura: quanto do necessário cada item tem (só os que estão abaixo de 100 %). */
 export function coberturaEstoque(linhasReposicao) {
   return linhasReposicao
-    .filter((l) => l.alvo > 0 && l.item.qtd < l.alvo)
-    .map((l) => ({ itemId: l.item.id, nome: l.item.nome, tem: l.item.qtd, precisa: l.alvo, pct: Math.round((l.item.qtd / l.alvo) * 100), prioridade: l.prioridade }))
+    .filter((l) => l.alvo > 0 && l.tem < l.alvo)
+    .map((l) => ({ itemId: l.item.id, nome: l.item.nome, tem: l.tem, precisa: l.alvo, pct: Math.round((l.tem / l.alvo) * 100), prioridade: l.prioridade }))
     .sort((a, b) => a.pct - b.pct || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
@@ -119,7 +119,7 @@ export function montarRelatorio({ itens, experimentos, movimentos: todos, aulas:
   const cobertura = coberturaEstoque(rel);
   const emUso = materialEmUso(itens, movimentos, agora);
   const atrasados = emUso.filter((g) => g.dias >= 7);
-  const risco = aulasComFalta(aulas, experimentos, itens, agora, 21);
+  const risco = aulasComFalta(aulas, experimentos, comOQueVolta(itens, movimentos, agora), agora, 21);
   const semanas = ocorrenciasPorSemana(movimentos, dias, agora);
   // Meses do calendário que o período toca (ex.: 11/09 a 09/12 = set, out, nov, dez).
   const [ai, mi] = p.inicio.split('-').map(Number);

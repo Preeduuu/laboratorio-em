@@ -1,7 +1,8 @@
 // Cadastro de materiais: lista com busca + editor em diálogo (foto, compra, histórico, mínimo sugerido).
 
-import { $, menuMais, esc, fmtMoeda, toast, thumb, carregarFotosVisiveis, confirmar, normalizar, escala, baixarArquivo } from '../ui/dom.js';
-import { estatisticasItem, demandaPorItem, sugerirMinimo, TIPOS, validarMovimento, calibracoesProximas, itensDaPlanilha } from '../core/stock.js';
+import { $, menuMais, esc, fmtMoeda, toast, thumb, carregarFotosVisiveis, confirmar, escala, baixarArquivo } from '../ui/dom.js';
+import { estatisticasItem, demandaPorItem, sugerirMinimo, TIPOS, validarMovimento, calibracoesProximas, itensDaPlanilha, materialEmUso, comOQueVolta } from '../core/stock.js';
+import { procurar } from '../core/busca.js';
 import { roteirosEmUso } from '../core/turmas.js';
 import { lerCSV, paraCSV } from '../core/csv.js';
 import { comprimirImagem } from '../core/image.js';
@@ -9,7 +10,7 @@ import { fmtData, hojeISO } from '../core/dates.js';
 
 export async function render(main, store, param) {
   let itens = [], movimentos = [], emUso = []; // emUso = roteiros das turmas ativas
-  let filtro = { q: '', cat: '' };
+  let filtro = { q: '', cat: '', ver: param === 'fora' ? 'fora' : 'todos' }; // ver: todos | acabando | fora (do armário)
   const editavel = store.podeEditar();
 
   async function carregar() {
@@ -25,15 +26,18 @@ export async function render(main, store, param) {
 
   function desenhar() {
     const cats = [...new Set(itens.map((i) => i.categoria).filter(Boolean))].sort();
-    const q = normalizar(filtro.q);
     const demanda = demandaPorItem(emUso);
-    const vis = itens.filter((i) => (!filtro.cat || i.categoria === filtro.cat) &&
-      (!q || normalizar(`${i.nome} ${i.especificacoes} ${i.local}`).includes(q)));
+    const total = new Map(comOQueVolta(itens, movimentos).map((i) => [i.id, i])); // emprestado que volta não é "acabando"
+    const nivel = (i) => { const { qtd } = total.get(i.id); return qtd === 0 ? 'alta' : qtd < (i.minimo || 0) ? 'media' : ''; };
+    const baixo = (i) => nivel(i) !== '';
+    const fora = materialEmUso(itens, movimentos);
+    const nFora = fora.reduce((s, g) => s + g.qtd, 0);
+    const vis = procurar(itens.filter((i) => (!filtro.cat || i.categoria === filtro.cat) && (filtro.ver !== 'acabando' || baixo(i))), filtro.q, (i) => [i.nome, i.categoria, i.local, i.especificacoes, i.patrimonio]);
+    const foraVis = procurar(fora, filtro.q, (g) => [g.nome, g.professor]);
     const calib = new Map(calibracoesProximas(itens).map((c) => [c.item.id, c]));
-    const nivel = (i) => (i.qtd === 0 ? 'alta' : i.qtd < (i.minimo || 0) ? 'media' : '');
     const status = (i) => ({ alta: '<span class="tag alta">Acabou</span>', media: '<span class="tag media">Acabando</span>', '': '' })[nivel(i)]
       + (calib.has(i.id) ? (calib.get(i.id).vencida ? ' <span class="tag alta">Calibração vencida</span>' : ' <span class="tag media">Calibrar logo</span>') : '');
-    const esc_ = (i) => escala(i.qtd, { minimo: i.minimo || 0, demanda: demanda.get(i.id)?.qtd || 0 });
+    const esc_ = (i) => escala(total.get(i.id).qtd, { minimo: i.minimo || 0, demanda: demanda.get(i.id)?.qtd || 0 });
 
     main.innerHTML = `<div id="itens-raiz">
       <div class="cab">
@@ -42,11 +46,12 @@ export async function render(main, store, param) {
           ${menuMais([editavel ? '<button type="button" id="importar">Importar planilha</button>' : '', editavel ? '<a href="#contagem">Fazer contagem</a>' : '', '<a href="#qr">Etiquetas QR</a>',
             `<button type="button" data-visao="${visao === 'lista' ? 'grade' : 'lista'}">Ver em ${visao === 'lista' ? 'fotos' : 'lista'}</button>`])}</div>
       </div>
+      <div class="alternar" role="group" aria-label="O que mostrar">${[['todos', 'Tudo'], ['acabando', `Acabando ${itens.filter(baixo).length}`], ['fora', `Fora do armário ${nFora}`]].map(([v, t]) => `<button type="button" data-ver="${v}" aria-pressed="${filtro.ver === v}">${t}</button>`).join('')}</div>
       <div class="filtros">
         <input type="search" id="q" placeholder="Buscar material" value="${esc(filtro.q)}" aria-label="Buscar material">
-        <select id="cat" aria-label="Categoria"><option value="">Todas as categorias</option>${cats.map((c) => `<option ${c === filtro.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+        <select id="cat" aria-label="Categoria" ${filtro.ver === 'fora' ? 'hidden' : ''}><option value="">Todas as categorias</option>${cats.map((c) => `<option ${c === filtro.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       </div>
-      ${!vis.length ? '<div class="vazio">Nenhum material encontrado.</div>' : visao === 'grade'
+      ${filtro.ver === 'fora' ? listaFora(foraVis) : !vis.length ? `<div class="vazio">${filtro.q || filtro.cat ? 'Nenhum material com essa busca.' : filtro.ver === 'acabando' ? 'Nada acabando. O estoque está em dia.' : 'O estoque está vazio. Toque em “Novo item” ou importe uma planilha pelo menu ⋮.'}</div>` : visao === 'grade'
         ? `<div class="grade">${vis.map((i) => `
           <button type="button" class="cartao" data-abrir="${esc(i.id)}">
             ${thumb(i)}
@@ -56,11 +61,13 @@ export async function render(main, store, param) {
         : `<ul class="itens-lista">${vis.map((i) => `
           <li class="item-simples" data-abrir="${esc(i.id)}">
             ${thumb(i)}
-            <div><button type="button" class="nome">${esc(i.nome)}</button> ${status(i)}<div class="sub">${esc(i.local || i.categoria || '')}${demanda.has(i.id) ? `, em ${demanda.get(i.id).experimentos.length} ${demanda.get(i.id).experimentos.length === 1 ? 'prática' : 'práticas'}` : ''}</div></div>
+            <div><button type="button" class="nome">${esc(i.nome)}</button> ${status(i)}<div class="sub">${esc(i.local || i.categoria || '')}${demanda.has(i.id) ? `, em ${demanda.get(i.id).experimentos.length} ${demanda.get(i.id).experimentos.length === 1 ? 'prática' : 'práticas'}` : ''}${total.get(i.id).fora ? `, ${total.get(i.id).fora} fora` : ''}</div></div>
             <div class="q ${nivel(i)}">${i.qtd}<small>${esc(i.unidade || 'un')}</small></div>
           </li>`).join('')}</ul>`}
     </div>`;
 
+    main.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => { filtro.ver = b.dataset.ver; desenhar(); $(`[data-ver=${filtro.ver}]`, main).focus(); }; });
+    main.querySelectorAll('[data-voltou]').forEach((b) => { b.onclick = () => voltou(foraVis[b.dataset.voltou], b); });
     const qEl = $('#q', main);
     qEl.addEventListener('input', () => { filtro.q = qEl.value; const pos = qEl.selectionStart; desenhar(); const n = $('#q', main); n.focus(); n.setSelectionRange(pos, pos); });
     $('#cat', main).onchange = (e) => { filtro.cat = e.target.value; desenhar(); };
@@ -73,6 +80,23 @@ export async function render(main, store, param) {
       if (id) abrirEditor(itens.find((i) => i.id === id));
     });
     carregarFotosVisiveis(main, store);
+  }
+
+  /** Material retirado e ainda não devolvido, com quem está. */
+  const listaFora = (grupos) => (grupos.length ? `<ul class="itens-lista">${grupos.map((g, i) => `<li class="item-simples fora-linha">
+      ${thumb(itens.find((x) => x.id === g.itemId))}
+      <div><b>${g.qtd} × ${esc(g.nome)}</b><div class="sub">${esc(g.professor)}, ${g.dias === 0 ? 'desde hoje' : g.dias === 1 ? 'há 1 dia' : `há ${g.dias} dias`}</div></div>
+      ${editavel ? `<button type="button" data-voltou="${i}" aria-label="Voltou: ${esc(g.nome)}">Voltou</button>` : ''}</li>`).join('')}</ul>`
+    : '<div class="vazio">Tudo no armário. Aqui aparece o que foi retirado e ainda não voltou, com o nome do professor.</div>');
+
+  async function voltou(g, botao) {
+    if (!(await confirmar(`${g.qtd} × ${g.nome} voltou para o armário?`, { ok: 'Sim, voltou' }))) return;
+    botao.disabled = true;
+    const professorId = movimentos.find((m) => m.professor === g.professor && m.professorId)?.professorId;
+    try {
+      await store.registrarMovimento({ itemId: g.itemId, tipo: 'devolucao', qtd: g.qtd, professor: g.professor, ...(professorId ? { professorId } : {}), data: hojeISO(), obs: 'Devolução confirmada pelo professor', temFoto: false });
+      toast('Voltou para o estoque.'); carregar();
+    } catch (e) { botao.disabled = false; toast(e.message); }
   }
 
   /** Importar itens de uma planilha: .xlsx do Excel direto, ou .csv. */

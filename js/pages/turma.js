@@ -7,9 +7,10 @@ import { dialogoTurma, dialogoAula, dialogoSeparar, dialogoPosAula, dialogoRotei
 import { listaRegistros, ligarFotosDeRegistro } from '../ui/registros.js';
 import { etapasDaAula } from '../core/aulas.js';
 import { aulasDaTurma, bancadasDoRoteiro, ehOcorrencia, estadoDoMaterial, materiaisDaTurma, proximaAulaDaTurma, registrosDaTurma, roteirosDaTurma } from '../core/turmas.js';
+import { comOQueVolta } from '../core/stock.js';
 import { hojeISO } from '../core/dates.js';
 
-const ESTADO = { falta: ['alta', 'Falta'], baixo: ['media', 'Baixo'], ok: ['ok', 'Tem'] };
+const ESTADO = { falta: ['alta', 'Falta'], baixo: ['media', 'Acabando'], ok: ['ok', 'Tem'] };
 
 export async function render(main, store, id) {
   let d, turma;
@@ -20,7 +21,7 @@ export async function render(main, store, id) {
     const [itens, experimentos, movimentos, aulas, professores, turmas] = await Promise.all([
       store.listarItens(), store.listarExperimentos(), store.listarMovimentos(), store.listarAulas(), store.listarProfessores(), store.listarTurmas(),
     ]);
-    d = { itens, experimentos, movimentos, aulas, professores, turmas };
+    d = { itens, totais: comOQueVolta(itens, movimentos), experimentos, movimentos, aulas, professores, turmas };
     turma = turmas.find((t) => t.id === id);
     desenhar();
   }
@@ -28,12 +29,12 @@ export async function render(main, store, id) {
 
   function desenhar() {
     if (!turma) { main.innerHTML = '<div class="vazio">Esta turma não existe mais. <a href="#turmas">Ver todas as turmas</a></div>'; return; }
-    const porId = new Map(d.itens.map((i) => [i.id, i]));
+    const porId = new Map(d.totais.map((i) => [i.id, i]));
     const exps = new Map(d.experimentos.map((e) => [e.id, e]));
     const daTurma = aulasDaTurma(turma, d.aulas);
     const quando = (e) => proximaAulaDaTurma(turma, d.aulas, { experimentoId: e.id })?.data || '9999';
     const roteiros = roteirosDaTurma(turma, d.experimentos, d.aulas).sort((a, b) => quando(a).localeCompare(quando(b)) || a.nome.localeCompare(b.nome, 'pt-BR'));
-    const materiais = materiaisDaTurma(turma, d);
+    const materiais = materiaisDaTurma(turma, { ...d, itens: d.totais });
     const atencao = materiais.filter((m) => m.estado !== 'ok');
     const registros = registrosDaTurma(turma, d.movimentos, d.aulas);
     const ordenados = [...registros.filter(ehOcorrencia), ...registros.filter((m) => !ehOcorrencia(m))];
@@ -55,7 +56,7 @@ export async function render(main, store, id) {
               <button type="button" data-acao="novo-roteiro">Nova prática</button>
               <button type="button" class="prim" data-acao="agendar" ${roteiros.length ? '' : 'disabled'}>Agendar aula</button></div></div>
             ${roteiros.length ? roteiros.map((e) => pratica(e, porId, daTurma)).join('')
-              : '<div class="vazio">Esta turma ainda não tem prática. Use “Nova prática” ou escolha um que já existe em “Editar turma”.</div>'}
+              : '<div class="vazio">Esta turma ainda não tem prática. Use “Nova prática” ou escolha uma que já existe em “Editar turma”.</div>'}
           </section>
           <section>
             <div class="sec-cab"><h2>O que os alunos registraram</h2></div>
@@ -103,7 +104,7 @@ export async function render(main, store, id) {
         <table class="tabela-mat">
           <thead><tr><th>Material</th><th class="r">Precisa</th><th class="r">Tem</th><th>Situação</th></tr></thead>
           <tbody>${linhas.map(({ m, item, precisa, estado }) => `<tr>
-            <td>${item ? `<a class="mat" href="#itens-item.${esc(item.id)}">${thumb(item)}<span><b>${esc(item.nome)}</b><span class="muted small">${esc(item.local || 'sem local')}, ${m.qtdPorBancada} por bancada</span></span></a>` : '<span class="muted">Item removido do estoque</span>'}</td>
+            <td>${item ? `<a class="mat" href="#itens-item.${esc(item.id)}">${thumb(item)}<span><b>${esc(item.nome)}</b><span class="muted small">${esc(item.local || 'sem local')}, ${m.qtdPorBancada} por bancada${item.fora ? `, ${item.fora} fora agora` : ''}</span></span></a>` : '<span class="muted">Item removido do estoque</span>'}</td>
             <td class="r num">${precisa}</td><td class="r num">${item?.qtd ?? 0}</td>
             <td><span class="tag ${ESTADO[estado][0]}">${ESTADO[estado][1]}</span></td></tr>`).join('')}</tbody>
         </table>

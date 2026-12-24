@@ -5,7 +5,10 @@
 import { getStore } from './data/store.js';
 import { $, $$, esc, toast, confirmar } from './ui/dom.js';
 import { icone } from './ui/icones.js';
+import { abrirDialogo } from './ui/dialogos.js';
+import { abrirBusca } from './ui/busca-geral.js';
 import { enviarFila, filaPendente } from './data/fila.js';
+import { limparComigo } from './data/comigo.js';
 
 const PAGINAS = {
   inicio: () => import('./pages/inicio.js'),
@@ -23,8 +26,9 @@ const PAGINAS = {
   contagem: () => import('./pages/contagem.js'),
   inbox: () => import('./pages/inbox.js'),
   roteiro: () => import('./pages/roteiro.js'),
+  ajuda: () => import('./pages/ajuda.js'),
 };
-const ROTAS_ALUNO = new Set(['inicio', 'registrar', 'roteiro']);
+const ROTAS_ALUNO = new Set(['inicio', 'registrar', 'roteiro', 'ajuda']);
 // Telas que aparecem como parte de outra seção do menu.
 const SECAO_DO_MENU = { turma: 'turmas', experimentos: 'turmas', aulas: 'turmas', roteiro: 'turmas', relatorio: 'reposicao', historico: 'reposicao', contagem: 'itens' };
 const APELIDOS = { painel: 'turmas' }; // endereço da versão anterior
@@ -98,19 +102,28 @@ function atualizarTopo() {
   const el = $('#aviso');
   if (!demo) { el.innerHTML = ''; return; }
   el.innerHTML = u.admin
-    ? `<div><span>Modo de teste: nada aqui é real.</span>
-        <span class="barra"><button type="button" class="link" id="vazio">Começar vazio</button>
-        <button type="button" class="link" id="restaurar">Voltar aos exemplos</button></span></div>`
-    : `<div><span>Modo de teste: nada aqui é real.</span></div>`;
-  $('#vazio')?.addEventListener('click', async () => {
-    if (await confirmar('Apagar os dados de exemplo e começar com o laboratório vazio? Serve para testar a montagem do inventário.', { ok: 'Começar vazio', perigo: true })) {
-      await store.comecarVazio(); toast('Laboratório vazio. Comece pelo inventário.'); irPara('turmas');
-    }
+    ? '<div><span>Modo de teste: nada aqui é real.</span><button type="button" class="link" id="opcoes-teste">Opções</button></div>'
+    : '<div><span>Modo de teste: nada aqui é real.</span></div>';
+  $('#opcoes-teste')?.addEventListener('click', opcoesDeTeste);
+}
+
+function opcoesDeTeste() {
+  const { dlg } = abrirDialogo({
+    titulo: 'Modo de teste',
+    corpo: `<p>Pode mexer à vontade: tudo o que você fizer fica só neste aparelho.</p>
+      <ul class="lista">
+        <li class="linha"><span><b>Voltar aos exemplos</b><br><span class="muted small">Desfaz o que você mexeu.</span></span><button type="button" data-t="exemplos">Voltar</button></li>
+        <li class="linha"><span><b>Começar vazio</b><br><span class="muted small">Para treinar o cadastro desde o início.</span></span><button type="button" data-t="vazio">Esvaziar</button></li>
+      </ul>`,
   });
-  $('#restaurar')?.addEventListener('click', async () => {
-    if (await confirmar('Apagar o que você registrou aqui e voltar aos dados de exemplo?', { ok: 'Restaurar', perigo: true })) {
-      await store.restaurarExemplo(); toast('Dados de exemplo restaurados.'); navegar();
-    }
+  dlg.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-t]')?.dataset.t;
+    if (!t) return;
+    const vazio = t === 'vazio';
+    if (!(await confirmar(vazio ? 'Apagar os dados de exemplo e começar com o laboratório vazio?' : 'Apagar o que você registrou aqui e voltar aos dados de exemplo?', { ok: vazio ? 'Esvaziar' : 'Voltar aos exemplos', perigo: true }))) return;
+    await (vazio ? store.comecarVazio() : store.restaurarExemplo());
+    limparComigo(); // o que "está com você" era do estoque apagado
+    dlg.close(); toast(vazio ? 'Laboratório vazio. Comece pelo inventário.' : 'Dados de exemplo de volta.'); irPara('turmas');
   });
 }
 
@@ -131,7 +144,14 @@ function trocarTema() {
   rotularTema();
   window.dispatchEvent(new Event('resize')); // gráficos redesenham com as cores novas
 }
-$$('.trocar-tema').forEach((b) => b.addEventListener('click', trocarTema));
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.trocar-tema, [data-tema]')) trocarTema();
+  if (e.target.closest('.abrir-busca')) abrirBusca(store);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || !store?.podeEditar() || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault(); abrirBusca(store);
+});
 $$('[data-icone]').forEach((a) => a.insertAdjacentHTML('afterbegin', icone(a.dataset.icone)));
 // Menu ⋮: fecha ao clicar fora ou ao escolher uma opção.
 document.addEventListener('click', (e) => {

@@ -5,6 +5,7 @@
 // e este app cuida do que é do laboratório (material, bancada, registro).
 
 import { esc, partesData, copiarTexto, thumb, carregarFotosVisiveis } from '../ui/dom.js';
+import { icone } from '../ui/icones.js';
 import { proximasAulas } from '../core/stock.js';
 import { fmtData, hojeISO } from '../core/dates.js';
 
@@ -25,12 +26,11 @@ export async function render(main, store, param) {
       ${param ? '<div class="erros">Essa aula não existe mais ou foi remarcada. Veja a lista abaixo.</div>' : ''}
       ${prox.length ? `<ul class="lista">${prox.map((a) => {
         const p = partesData(a.data);
-        return `<li class="aula">
+        return `<li><a class="aula" href="#roteiro-${esc(a.id)}">
           <div class="dia ${a.data === hojeISO() ? 'hoje' : ''}"><b>${p.dia}</b><span>${p.mes}</span><span>${p.semana}</span></div>
           <div><b>${esc(exps.get(a.experimentoId).nome)}</b>
             <p class="muted small">${[a.horaInicio ? `${a.horaInicio}–${a.horaFim}` : '', a.turma, a.professor].filter(Boolean).map(esc).join(', ')}</p></div>
-          <div><a class="btn" href="#roteiro-${esc(a.id)}">Abrir</a></div>
-        </li>`;
+          ${icone('abrir')}</a></li>`;
       }).join('')}</ul>` : '<div class="vazio">Nenhuma aula prática agendada nos próximos 60 dias.</div>'}`;
     return;
   }
@@ -49,6 +49,7 @@ export async function render(main, store, param) {
 
       <section>
         <h2>Material de cada bancada</h2>
+        ${exp?.materiais?.length ? `<a class="btn prim grande" href="#registrar-kit.${esc(aula.id)}">Pegar o kit da bancada</a>` : ''}
         <ul class="lista">${(exp?.materiais || []).map((m) => {
           const it = porId.get(m.itemId);
           return `<li class="mat-roteiro">${thumb(it || { nome: m.itemId })}<div><b>${m.qtdPorBancada} × ${esc(it?.nome || m.itemId)}</b>
@@ -65,9 +66,9 @@ export async function render(main, store, param) {
 
       <section>
         <h2>Durante a aula</h2>
-        <p class="small">Pegou, devolveu, faltou ou quebrou? Registre na hora.</p>
+        <p class="small">Devolveu, faltou ou quebrou? Registre na hora.</p>
         <div class="barra" style="margin-top:10px">
-          <a class="btn prim" href="#registrar-aula.${esc(aula.id)}">Registrar material</a>
+          <a class="btn" href="#registrar-aula.${esc(aula.id)}">Registrar outra coisa</a>
           <button type="button" id="copiar-link">Copiar link para o Classroom</button>
         </div>
       </section>

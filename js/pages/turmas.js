@@ -4,10 +4,10 @@
 // O seletor de professor filtra a tela inteira e fica lembrado neste aparelho.
 
 import { $, esc, menuMais, toast, baixarArquivo, partesData, abasTurmas, capaDaTurma } from '../ui/dom.js';
-import { desenhoDe } from '../ui/icones.js';
+import { desenhoDe, icone } from '../ui/icones.js';
 import { dialogoTurma, abrirDialogo } from '../ui/dialogos.js';
 import { listaRegistros, ligarFotosDeRegistro } from '../ui/registros.js';
-import { relatorioReposicao, materialEmUso, calibracoesProximas } from '../core/stock.js';
+import { relatorioReposicao, comOQueVolta, materialEmUso, calibracoesProximas } from '../core/stock.js';
 import { etapasDaAula } from '../core/aulas.js';
 import { aulasDaTurma, aulasDeTurmasAtivas, ehDoProfessor, ehOcorrencia, materiaisDaTurma, ocorrenciasRecentes, planejarMigracao, proximaAulaDaTurma, registrosDaTurma, roteirosDaTurma } from '../core/turmas.js';
 import { fmtData, hojeISO, diasAtrasISO } from '../core/dates.js';
@@ -25,15 +25,17 @@ export async function render(main, store, param, { sair } = {}) {
       store.listarItens(), store.listarExperimentos(), store.listarMovimentos(), store.listarAulas(),
       store.listarProfessores(), store.listarTurmas(), store.listarPedidos(),
     ]);
-    d = { itens, experimentos, movimentos, aulas, professores, turmas, pedidos,
-      porId: new Map(itens.map((i) => [i.id, i])), exps: new Map(experimentos.map((e) => [e.id, e])) };
+    const totais = comOQueVolta(itens, movimentos);
+    d = { itens, totais, experimentos, movimentos, aulas, professores, turmas, pedidos,
+      porId: new Map(totais.map((i) => [i.id, i])), exps: new Map(experimentos.map((e) => [e.id, e])) };
     desenhar();
   }
   const ctx = () => ({ store, ...d, professorId: idProf, aoSalvar: carregar });
 
   function desenhar() {
     if (!d.itens.length) { telaInventario(); return; }
-    const prof = d.professores.find((p) => p.id === idProf) || null;
+    const professores = d.professores.filter((p) => p.ativo !== false);
+    const prof = professores.find((p) => p.id === idProf) || null;
     const meu = (x) => !prof || ehDoProfessor(x, prof);
     const ativas = d.turmas.filter((t) => t.ativa !== false && meu(t)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const arquivadas = d.turmas.filter((t) => t.ativa === false && meu(t));
@@ -46,10 +48,8 @@ export async function render(main, store, param, { sair } = {}) {
     main.innerHTML = `<div id="turmas-raiz">
       <div class="cab"><h1>Turmas</h1>
         <div class="barra">
-          ${d.professores.length ? `<select id="filtro-prof" aria-label="Mostrar turmas de"><option value="">Todos os professores</option>${d.professores.filter((p) => p.ativo !== false).map((p) => `<option value="${esc(p.id)}" ${p === prof ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>` : ''}
-          <button type="button" class="prim" data-acao="nova">Nova turma</button>
-          ${menuMais(['<a href="#inbox">Pedidos dos alunos</a>', '<a href="#professores">Professores</a>', '<a href="#qr">Etiquetas QR</a>',
-            '<button type="button" data-acao="backup">Baixar backup</button>', '<button type="button" data-acao="sair">Sair do modo professor</button>'])}
+          ${menuMais(['<button type="button" data-acao="nova">Nova turma</button>', '<a href="#inbox">Pedidos dos alunos</a>', '<a href="#professores">Professores</a>', '<a href="#qr">Etiquetas QR</a>',
+            '<button type="button" data-acao="backup">Baixar backup</button>', '<button type="button" data-tema>Mudar para claro ou escuro</button>', '<button type="button" data-acao="sair">Sair do modo professor</button>'])}
         </div>
       </div>
       ${abasTurmas('turmas')}
@@ -64,8 +64,9 @@ export async function render(main, store, param, { sair } = {}) {
       </section>` : ''}
 
       <section>
-        ${ativas.length ? `<ul class="turmas">${ativas.map(cartao).join('')}</ul>`
-          : `<div class="vazio">${prof ? `${esc(prof.nome)} ainda não tem turma.` : 'Nenhuma turma criada.'} A turma junta as práticas, as aulas e o material de cada prática.</div>`}
+        ${professores.length > 1 ? `<div class="filtros"><select id="filtro-prof" aria-label="Mostrar turmas de"><option value="">Turmas de todos</option>${professores.map((p) => `<option value="${esc(p.id)}" ${p === prof ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>` : ''}
+        ${ativas.length ? '' : `<p class="muted" style="margin-bottom:16px">${prof ? `${esc(prof.nome)} ainda não tem turma.` : 'Nenhuma turma ainda.'} A turma junta as práticas, as aulas e o material de cada prática.</p>`}
+        <ul class="turmas">${ativas.map(cartao).join('')}<li><button type="button" class="turma-nova" data-acao="nova">${icone('registrar')}Nova turma</button></li></ul>
         ${arquivadas.length ? `<details><summary>Turmas arquivadas (${arquivadas.length})</summary><ul class="lista">${arquivadas.map((t) => `<li><a href="#turma-${esc(t.id)}">${esc(t.nome)}</a> <span class="muted small">${esc(t.periodo || '')}</span></li>`).join('')}</ul></details>` : ''}
       </section>
 
@@ -96,7 +97,7 @@ export async function render(main, store, param, { sair } = {}) {
   function cartao(t) {
     const prox = proximaAulaDaTurma(t, d.aulas);
     const roteiros = roteirosDaTurma(t, d.experimentos, d.aulas);
-    const faltam = materiaisDaTurma(t, d).filter((m) => m.estado === 'falta');
+    const faltam = materiaisDaTurma(t, { ...d, itens: d.totais }).filter((m) => m.estado === 'falta');
     const oc = ocorrenciasRecentes(registrosDaTurma(t, d.movimentos, d.aulas));
     const p = prox && partesData(prox.data);
     const estado = !roteiros.length ? ['', 'Sem práticas ainda']
@@ -136,7 +137,7 @@ export async function render(main, store, param, { sair } = {}) {
     const calib = calibracoesProximas(d.itens);
     if (calib.length) lista.push({ nivel: calib.some((c) => c.vencida) ? 'alta' : '', texto: `<b>${calib.length} ${calib.length === 1 ? 'equipamento' : 'equipamentos'}</b> com calibração vencida ou a vencer em 30 dias.`, detalhe: calib.slice(0, 3).map((c) => `${esc(c.item.nome)} (${fmtData(c.data)})`).join(', '), link: '#itens', botao: 'Ver estoque' });
     const fora = materialEmUso(d.itens, d.movimentos).filter((g) => g.dias >= 3 && meu(g));
-    if (fora.length) lista.push({ nivel: '', texto: `<b>${fora.reduce((s, g) => s + g.qtd, 0)} peças</b> fora do armário há 3 dias ou mais.`, detalhe: fora.slice(0, 3).map((g) => `${g.qtd} ${esc(g.nome)} (${esc(g.professor)}, há ${g.dias} dias)`).join('; '), link: '#historico', botao: 'Ver registros' });
+    if (fora.length) lista.push({ nivel: '', texto: `<b>${fora.reduce((s, g) => s + g.qtd, 0)} peças</b> fora do armário há 3 dias ou mais.`, detalhe: fora.slice(0, 3).map((g) => `${g.qtd} ${esc(g.nome)} (${esc(g.professor)}, há ${g.dias} dias)`).join('; '), link: '#itens-fora', botao: 'Ver com quem' });
     return lista;
   }
 

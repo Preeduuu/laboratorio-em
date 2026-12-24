@@ -2,7 +2,7 @@
 // o saldo do estoque e as faltas e avarias registradas pelo QR (core/stock.js → relatorioReposicao).
 
 import { $, $$, esc, fmtMoeda, thumb, carregarFotosVisiveis, copiarTexto, baixarArquivo, abasRelatorio, ROTULO_PRIORIDADE } from '../ui/dom.js';
-import { abrirDialogo } from '../ui/dialogos.js';
+import { abrirDialogo, dialogoChegou } from '../ui/dialogos.js';
 import { relatorioReposicao, textoPedidoCompra } from '../core/stock.js';
 import { paraCSV } from '../core/csv.js';
 import { fmtData, hojeISO } from '../core/dates.js';
@@ -51,14 +51,19 @@ export async function render(main, store) {
     $('#turma', main)?.addEventListener('change', (e) => { filtroTurma = e.target.value; desenhar(); });
     $('#csv', main)?.addEventListener('click', () => baixarArquivo(`reposicao-${hojeISO()}.csv`, csv()));
     $('#pedido', main)?.addEventListener('click', abrirPedido);
+    $('#rep-raiz', main).addEventListener('click', (e) => {
+      const id = e.target.closest('[data-chegou]')?.dataset.chegou;
+      const l = id && linhas.find((x) => x.item.id === id);
+      if (l) dialogoChegou(l.item, l.sugestao, { store, aoSalvar: carregar });
+    });
   }
 
   const linha = (l) => `<li>
     ${thumb(l.item)}
     <div><a href="#itens-item.${esc(l.item.id)}"><b>${esc(l.item.nome)}</b></a>
-      <p class="conta">Tem <b>${l.item.qtd}</b>, precisa de <b>${l.alvo}</b>${l.custoEstimado ? `, custa ${fmtMoeda(l.custoEstimado)}` : l.sugestao ? ', sem preço' : ''}</p>
-      <ul class="motivos">${l.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
-    ${l.sugestao ? `<div class="comprar"><span>Comprar</span> <b>${l.sugestao}</b></div>` : ''}
+      <p class="conta">Tem <b>${l.tem}</b>${l.fora ? ` (${l.fora} fora do armário)` : ''}, precisa de <b>${l.alvo}</b>${l.custoEstimado ? `, custa ${fmtMoeda(l.custoEstimado)}` : l.sugestao ? ', sem preço' : ''}</p>
+      ${l.motivos.length > 1 ? `<details class="por-que"><summary>Por quê?</summary><ul class="motivos">${l.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></details>` : `<p class="motivos">${esc(l.motivos[0] || '')}</p>`}</div>
+    ${l.sugestao ? `<div class="comprar-lado"><div class="comprar"><span>Comprar</span> <b>${l.sugestao}</b></div><button type="button" data-chegou="${esc(l.item.id)}" aria-label="Chegou: ${esc(l.item.nome)}">Chegou</button></div>` : ''}
   </li>`;
 
   const csv = () => paraCSV(visiveis(), [
@@ -67,6 +72,7 @@ export async function render(main, store) {
     { titulo: 'Especificação', valor: (l) => l.item.especificacoes },
     { titulo: 'Turmas', valor: (l) => l.turmas.join(' | ') },
     { titulo: 'Estoque', valor: (l) => l.item.qtd },
+    { titulo: 'Fora do armário', valor: (l) => l.fora },
     { titulo: 'Mínimo', valor: (l) => l.item.minimo },
     { titulo: 'Demanda das práticas', valor: (l) => l.demandaExp },
     { titulo: 'Faltas em 30 dias', valor: (l) => l.faltas30 },

@@ -3,13 +3,15 @@
 import { $, esc, abasTurmas } from '../ui/dom.js';
 import { desenhoDe } from '../ui/icones.js';
 import { dialogoRoteiro } from '../ui/dialogos.js';
-import { viabilidadeExperimento } from '../core/stock.js';
+import { comOQueVolta, viabilidadeExperimento } from '../core/stock.js';
 
 export async function render(main, store) {
   let itens = [], experimentos = [];
 
   async function carregar() {
-    [itens, experimentos] = await Promise.all([store.listarItens(), store.listarExperimentos()]);
+    let movimentos;
+    [itens, experimentos, movimentos] = await Promise.all([store.listarItens(), store.listarExperimentos(), store.listarMovimentos()]);
+    itens = comOQueVolta(itens, movimentos); // o que está emprestado volta antes da próxima aula
     itens.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     experimentos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     desenhar();

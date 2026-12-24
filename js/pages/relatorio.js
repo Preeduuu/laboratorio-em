@@ -133,7 +133,7 @@ export async function render(main, store) {
           <thead><tr><th>Item</th><th>Prioridade</th><th class="r">Tem</th><th class="r">Comprar</th><th class="r">Custo</th><th>Motivo</th></tr></thead>
           <tbody>${r.comprar.map((l) => `<tr>
             <td data-l="Item"><b>${esc(l.item.nome)}</b></td><td data-l="Prioridade">${tagPrioridade(l.prioridade)}</td>
-            <td data-l="Tem" class="r num">${l.item.qtd}</td><td data-l="Comprar" class="r num"><b>${l.sugestao}</b></td>
+            <td data-l="Tem" class="r num">${l.tem}</td><td data-l="Comprar" class="r num"><b>${l.sugestao}</b></td>
             <td data-l="Custo" class="r num">${l.custoEstimado ? fmtMoeda(l.custoEstimado) : '—'}</td><td data-l="Motivo" class="muted">${esc(l.motivos[0] || '')}</td></tr>`).join('')}
             <tr><td colspan="4"><b>Total</b></td><td class="r num"><b>${fmtMoeda(r.custo)}</b></td><td></td></tr></tbody></table></div>
           <p class="fonte-fig">Custo pelo último preço de compra registrado de cada item.</p>`
