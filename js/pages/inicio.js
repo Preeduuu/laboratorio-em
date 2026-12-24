@@ -7,6 +7,7 @@ export function render(main, store, param, { entrar }) {
   main.innerHTML = `
     <div class="inicio">
       <h1>Quem é você?</h1>
+      <p>A Bancada cuida do material do Laboratório de Eletricidade e Magnetismo.</p>
       <div class="acoes-grandes">
         <button type="button" class="acao-grande retirada" id="aluno">${icone('professores')}<b>Aluno</b><span>Peguei, devolvi ou quebrou</span></button>
         <button type="button" class="acao-grande falta" id="professor">${icone('turmas')}<b>Professor</b><span>Turmas, estoque e compras</span></button>

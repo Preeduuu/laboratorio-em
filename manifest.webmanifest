@@ -1,6 +1,6 @@
 {
-  "name": "Laboratório de Eletricidade e Magnetismo",
-  "short_name": "Laboratório",
+  "name": "Bancada, Laboratório de Eletricidade e Magnetismo",
+  "short_name": "Bancada",
   "description": "Registro de material e controle de estoque do laboratório de Eletricidade e Magnetismo.",
   "lang": "pt-BR",
   "start_url": "./",

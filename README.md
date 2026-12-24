@@ -1,6 +1,6 @@
-# Laboratório de Eletricidade e Magnetismo
+# Bancada
 
-Controle de estoque e de aulas práticas do laboratório de Física do IFMA. Funciona no navegador do celular e do computador, sem instalar nada.
+**Laboratório de Eletricidade e Magnetismo, IFMA.** Controle de estoque e de aulas práticas do laboratório de Física. Funciona no navegador do celular e do computador, sem instalar nada.
 
 **Aluno:** lê o QR Code e responde a três perguntas: o que aconteceu, com qual material, quantos. Não precisa de conta.
 
